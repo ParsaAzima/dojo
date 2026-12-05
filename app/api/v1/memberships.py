@@ -1,4 +1,5 @@
 from datetime import timedelta
+from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
@@ -20,6 +21,11 @@ from app.schemas.membership import (
     MembershipRead,
 )
 from app.services.audit import record as audit_record
+from app.services.discounts import (
+    DiscountError,
+    price_with_discount,
+    validate_discount,
+)
 from app.services.memberships import (
     MembershipStateError,
     cancel_membership,
@@ -80,12 +86,33 @@ async def subscribe_member(payload: MembershipCreate, db: DbSession, _: FrontDes
             ),
         )
 
+    discount = None
+    discount_amount = Decimal("0.00")
+    price_paid = payload.price_paid
+    if payload.discount_code:
+        if price_paid is not None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Use either price_paid or a discount code, not both",
+            )
+        try:
+            discount = await validate_discount(
+                db, payload.discount_code, plan_id=plan.id, on_date=start_date
+            )
+        except DiscountError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+            ) from exc
+        price_paid, discount_amount = price_with_discount(discount, plan.price)
+
     return await create_membership(
         db,
         member=member,
         plan=plan,
         start_date=start_date,
-        price_paid=payload.price_paid,
+        price_paid=price_paid,
+        discount=discount,
+        discount_amount=discount_amount,
         notes=payload.notes,
     )
 

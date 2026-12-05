@@ -8,6 +8,7 @@ from app.api.v1 import (
     class_templates,
     classes,
     dashboard,
+    discounts,
     me,
     members,
     memberships,
@@ -24,6 +25,7 @@ api_router.include_router(users.router)
 api_router.include_router(members.router)
 api_router.include_router(plans.router)
 api_router.include_router(memberships.router)
+api_router.include_router(discounts.router)
 api_router.include_router(classes.router)
 api_router.include_router(class_templates.router)
 api_router.include_router(bookings.router)

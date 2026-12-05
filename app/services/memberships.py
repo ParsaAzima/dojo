@@ -5,6 +5,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.utils import utc_today
+from app.models.discount import DiscountCode
 from app.models.enums import MembershipStatus
 from app.models.member import Member
 from app.models.membership import Membership, MembershipFreeze
@@ -102,6 +103,8 @@ async def create_membership(
     plan: Plan,
     start_date: date,
     price_paid: Decimal | None = None,
+    discount: DiscountCode | None = None,
+    discount_amount: Decimal = Decimal("0.00"),
     notes: str | None = None,
 ) -> Membership:
     membership = Membership(
@@ -110,8 +113,12 @@ async def create_membership(
         start_date=start_date,
         end_date=start_date + timedelta(days=plan.duration_days),
         price_paid=price_paid if price_paid is not None else plan.price,
+        discount_code_id=discount.id if discount is not None else None,
+        discount_amount=discount_amount,
         notes=notes,
     )
+    if discount is not None:
+        discount.times_used += 1
     db.add(membership)
     await db.commit()
     return await _reload(db, membership.id)

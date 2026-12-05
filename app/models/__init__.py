@@ -1,6 +1,7 @@
 from app.models.account_token import AccountToken
 from app.models.audit_log import AuditLog
 from app.models.checkin import CheckIn
+from app.models.discount import DiscountCode
 from app.models.enums import (
     BookingStatus,
     MembershipStatus,
@@ -34,6 +35,7 @@ __all__ = [
     "Booking",
     "BookingStatus",
     "CheckIn",
+    "DiscountCode",
     "ClassSession",
     "ClassTemplate",
     "LoginAttempt",

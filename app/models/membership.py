@@ -5,6 +5,7 @@ from sqlalchemy import Date, ForeignKey, Numeric, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
+from app.models.discount import DiscountCode
 from app.models.enums import MembershipStatus, enum_type
 from app.models.member import Member
 from app.models.plan import Plan
@@ -31,11 +32,18 @@ class Membership(TimestampMixin, Base):
         index=True,
     )
     price_paid: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    discount_code_id: Mapped[int | None] = mapped_column(
+        ForeignKey("discount_codes.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    discount_amount: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2), default=Decimal("0.00"), server_default="0", nullable=False
+    )
     sessions_used: Mapped[int] = mapped_column(default=0, nullable=False)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     member: Mapped[Member] = relationship(lazy="selectin")
     plan: Mapped[Plan] = relationship(lazy="selectin")
+    discount_code: Mapped[DiscountCode | None] = relationship(lazy="selectin")
     freezes: Mapped[list["MembershipFreeze"]] = relationship(
         back_populates="membership",
         lazy="selectin",

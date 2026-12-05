@@ -4,6 +4,7 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.enums import MembershipStatus
+from app.schemas.discount import DiscountCodeRead
 from app.schemas.member import MemberRead
 from app.schemas.plan import PlanRead
 
@@ -13,6 +14,7 @@ class MembershipCreate(BaseModel):
     plan_id: int = Field(gt=0)
     start_date: date | None = None
     price_paid: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2)
+    discount_code: str | None = Field(default=None, max_length=40)
     notes: str | None = Field(default=None, max_length=2000)
 
 
@@ -48,9 +50,12 @@ class MembershipRead(BaseModel):
     end_date: date
     status: MembershipStatus
     price_paid: Decimal
+    discount_code_id: int | None
+    discount_amount: Decimal
     sessions_used: int
     notes: str | None
     created_at: datetime
     member: MemberRead
     plan: PlanRead
+    discount_code: DiscountCodeRead | None = None
     freezes: list[MembershipFreezeRead] = []
