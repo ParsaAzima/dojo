@@ -1,0 +1,27 @@
+default_install_hook_types: [pre-commit, pre-push]
+
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix
+        language: system
+        types: [python]
+        exclude: ^migrations/
+        require_serial: true
+
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types: [python]
+        exclude: ^migrations/
+        require_serial: true
+
+      - id: pytest-fast
+        name: fast test subset
+        entry: uv run pytest -q -x tests/test_auth.py tests/test_members.py tests/test_plans_memberships.py
+        language: system
+        pass_filenames: false
+        stages: [pre-push]

@@ -23,8 +23,14 @@ jobs:
       - name: Lint
         run: uv run ruff check app scripts tests
 
-      - name: Test
-        run: uv run pytest -q
+      - name: Format check
+        run: uv run ruff format --check app scripts tests
+
+      - name: Type-check
+        run: uv run mypy app
+
+      - name: Test with coverage
+        run: uv run pytest -q --cov=app --cov-report=term-missing
 
   docker:
     runs-on: ubuntu-latest

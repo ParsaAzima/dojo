@@ -1,6 +1,6 @@
 [project]
 name = "dojo"
-version = "0.6.0"
+version = "1.0.0"
 description = "Dojo — gym & martial arts club management API (MVP)"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -62,12 +62,14 @@ warn_unused_configs = true
 files = ["app"]
 
 [[tool.mypy.overrides]]
-module = ["boto3", "botocore.*"]
+module = ["boto3"]
 ignore_missing_imports = true
 
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+# Alembic autogenerates these; keep them out of lint/format noise.
+extend-exclude = ["migrations"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
