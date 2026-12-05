@@ -14,6 +14,7 @@ from app.schemas.checkin import CheckInCreate, CheckInRead
 from app.schemas.common import Page
 from app.services.checkins import close_checkin, create_checkin, get_open_checkin
 from app.services.memberships import expire_stale_memberships, get_active_membership
+from app.services.notifications import enqueue_welcome_after_first_checkin
 from app.services.pagination import paginate
 
 router = APIRouter(prefix="/checkins", tags=["checkins"])
@@ -66,9 +67,11 @@ async def check_in(payload: CheckInCreate, db: DbSession, current: FrontDesk) ->
             detail="Membership session limit has been reached",
         )
 
-    return await create_checkin(
+    checkin = await create_checkin(
         db, member=member, membership=membership, checked_in_by_id=current.id
     )
+    await enqueue_welcome_after_first_checkin(db, member)
+    return checkin
 
 
 @router.get("", response_model=Page[CheckInRead])

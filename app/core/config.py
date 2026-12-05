@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     payment_reminder_after_days: int = 3
     welcome_message_enabled: bool = True
     notification_max_attempts: int = 3
+    notification_retry_minutes: int = 5
     notification_dispatch_batch_size: int = 50
     notification_poll_seconds: int = 60
 
