@@ -15,7 +15,7 @@ from typing import cast
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.utils import utc_today
+from app.core.utils import club_today
 from app.models.checkin import CheckIn
 from app.models.enums import (
     BookingStatus,
@@ -293,7 +293,7 @@ async def membership_report(
     db: AsyncSession, *, expiring_days: int, churn_days: int
 ) -> MembershipReport:
     await expire_stale_memberships(db)
-    today = utc_today()
+    today = club_today()
 
     expiring_result = await db.execute(
         select(Membership)

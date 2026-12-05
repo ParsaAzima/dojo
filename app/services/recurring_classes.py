@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.utils import utc_today, utcnow
+from app.core.utils import club_today, utcnow
 from app.models.gym_class import ClassSession, ClassTemplate
 
 # How far ahead new templates are expanded when created without an explicit date.
@@ -20,11 +20,11 @@ async def generate_sessions(
     Only future occurrences are generated, sessions that already exist for the
     template are skipped, and past sessions are never created retroactively.
     """
-    horizon = until or (utc_today() + timedelta(weeks=DEFAULT_HORIZON_WEEKS))
+    horizon = until or (club_today() + timedelta(weeks=DEFAULT_HORIZON_WEEKS))
     if template.ends_on is not None:
         horizon = min(horizon, template.ends_on)
 
-    start = max(template.starts_on, utc_today())
+    start = max(template.starts_on, club_today())
     if start > horizon:
         return []
 

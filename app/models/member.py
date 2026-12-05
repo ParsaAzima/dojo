@@ -3,7 +3,7 @@ from datetime import date
 from sqlalchemy import Date, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.utils import utc_today
+from app.core.utils import club_today
 from app.db.base import Base, TimestampMixin
 from app.models.enums import MemberStatus, enum_type
 
@@ -33,7 +33,7 @@ class Member(TimestampMixin, Base):
         nullable=False,
         index=True,
     )
-    joined_at: Mapped[date] = mapped_column(Date, default=utc_today, nullable=False, index=True)
+    joined_at: Mapped[date] = mapped_column(Date, default=club_today, nullable=False, index=True)
 
     @property
     def full_name(self) -> str:

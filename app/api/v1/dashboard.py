@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.core.deps import DbSession, require_roles
-from app.core.utils import utc_today
+from app.core.utils import club_today
 from app.models.enums import Role
 from app.models.user import User
 from app.schemas.dashboard import DashboardSummary
@@ -28,7 +28,7 @@ async def summary(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="date_from must be on or before date_to",
         )
-    if date_to is None and date_from is not None and date_from > utc_today():
+    if date_to is None and date_from is not None and date_from > club_today():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="date_from cannot be in the future",

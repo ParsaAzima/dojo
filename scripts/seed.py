@@ -8,7 +8,7 @@ import asyncio
 from datetime import datetime, time, timedelta
 from decimal import Decimal
 
-from app.core.utils import utc_today
+from app.core.utils import club_today
 from app.db.init_db import init_db
 from app.db.session import SessionLocal
 from app.models.checkin import CheckIn
@@ -78,7 +78,7 @@ async def seed() -> None:
         db.add_all(plans)
         await db.flush()
 
-        today = utc_today()
+        today = club_today()
         members = [
             Member(
                 first_name="Sara",

@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 
 from app.core.deps import DbSession, require_roles
-from app.core.utils import utc_today
+from app.core.utils import club_today
 from app.models.enums import Role
 from app.models.user import User
 from app.schemas.report import (
@@ -42,7 +42,7 @@ CSV_EXPORTS: dict[str, Callable[..., AsyncIterator[str]]] = {
 def _window(
     date_from: date | None, date_to: date | None, *, default_days: int = 30
 ) -> tuple[date, date]:
-    to_date = date_to or utc_today()
+    to_date = date_to or club_today()
     from_date = date_from or (to_date - timedelta(days=default_days - 1))
     if from_date > to_date:
         raise HTTPException(

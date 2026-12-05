@@ -4,7 +4,7 @@ from decimal import Decimal
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.utils import utc_today
+from app.core.utils import club_today
 from app.models.discount import DiscountCode
 from app.models.enums import MembershipStatus
 from app.models.member import Member
@@ -25,7 +25,7 @@ async def expire_stale_memberships(db: AsyncSession) -> int:
         update(Membership)
         .where(
             Membership.status.in_(ACTIVE_LIKE),
-            Membership.end_date < utc_today(),
+            Membership.end_date < club_today(),
         )
         .values(status=MembershipStatus.EXPIRED)
     )
@@ -54,7 +54,7 @@ async def find_overlapping_membership(
 async def get_active_membership(
     db: AsyncSession, member_id: int, on_date: date | None = None
 ) -> Membership | None:
-    target = on_date or utc_today()
+    target = on_date or club_today()
     result = await db.execute(
         select(Membership)
         .where(
@@ -143,8 +143,8 @@ async def freeze_membership(
             f"Only active memberships can be frozen (current: {membership.status})"
         )
 
-    start = start_date or utc_today()
-    if start < utc_today():
+    start = start_date or club_today()
+    if start < club_today():
         raise MembershipStateError("A freeze cannot start in the past")
     end = start + timedelta(days=days - 1)
     if end > membership.end_date:
@@ -197,7 +197,7 @@ async def unfreeze_membership(
         await db.commit()
         return await _reload(db, membership.id)
 
-    today = on_date or utc_today()
+    today = on_date or club_today()
     used = min(freeze.days, max((today - freeze.start_date).days + 1, 1))
     remaining = freeze.days - used
 

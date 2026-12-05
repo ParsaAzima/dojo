@@ -1,6 +1,7 @@
 from functools import lru_cache
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_SECRET_KEY = "dev-insecure-secret-key-change-me-in-production"
@@ -19,6 +20,7 @@ class Settings(BaseSettings):
     # Application
     env: str = "development"
     club_name: str = "Dojo"
+    club_timezone: str = "UTC"
     api_v1_prefix: str = "/api/v1"
 
     # Security
@@ -102,6 +104,15 @@ class Settings(BaseSettings):
 
     # CORS
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+
+    @field_validator("club_timezone")
+    @classmethod
+    def valid_club_timezone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError(f"Unknown club_timezone {value!r}") from exc
+        return value
 
     @property
     def is_production(self) -> bool:

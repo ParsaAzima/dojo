@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import DbSession, require_roles
-from app.core.utils import utc_today
+from app.core.utils import club_today
 from app.models.enums import MembershipStatus, MemberStatus, Role
 from app.models.member import Member
 from app.models.membership import Membership, MembershipFreeze
@@ -72,7 +72,7 @@ async def subscribe_member(payload: MembershipCreate, db: DbSession, _: FrontDes
             status_code=status.HTTP_400_BAD_REQUEST, detail="Plan is no longer available"
         )
 
-    start_date = payload.start_date or utc_today()
+    start_date = payload.start_date or club_today()
     end_date = start_date + timedelta(days=plan.duration_days)
     overlapping = await find_overlapping_membership(db, member.id, start_date, end_date)
     if overlapping is not None:

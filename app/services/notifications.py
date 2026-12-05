@@ -13,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.utils import utc_today, utcnow
+from app.core.utils import club_today, utcnow
 from app.models.checkin import CheckIn
 from app.models.enums import (
     MembershipStatus,
@@ -114,7 +114,7 @@ async def enqueue_membership_reminders(db: AsyncSession, today: date | None = No
         return 0
 
     await expire_stale_memberships(db)
-    today = today or utc_today()
+    today = today or club_today()
     windows = {
         today + timedelta(days=days): days
         for days in sorted({int(value) for value in settings.reminder_days_before_expiry})

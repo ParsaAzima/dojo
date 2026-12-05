@@ -6,7 +6,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from httpx import AsyncClient
 
 from app.core.security import hash_password
-from app.core.utils import utc_today
+from app.core.utils import club_today
 from app.models.enums import Role
 from app.models.membership import Membership
 from app.models.user import User
@@ -131,7 +131,7 @@ async def test_revenue_report_groups_by_method_and_period(
     client: AsyncClient, admin_headers
 ) -> None:
     member = await _member(client, admin_headers, phone="09126000001")
-    today = utc_today()
+    today = club_today()
 
     await _payment(
         client,
@@ -199,7 +199,7 @@ async def test_revenue_report_groups_by_method_and_period(
 
 
 async def test_revenue_report_rejects_inverted_ranges(client: AsyncClient, admin_headers) -> None:
-    today = utc_today()
+    today = club_today()
     response = await client.get(
         f"/api/v1/reports/revenue?date_from={today}&date_to={today - timedelta(days=1)}",
         headers=admin_headers,
@@ -229,7 +229,7 @@ async def _attendance_fixture(client: AsyncClient, admin_headers: dict, session_
 
 
 def _attendance_window() -> str:
-    today = utc_today()
+    today = club_today()
     return f"date_from={today}&date_to={today + timedelta(days=2)}"
 
 
@@ -292,7 +292,7 @@ async def test_trainer_utilisation_pairs_booked_seats_with_capacity(
     assert body["utilisation"] == 0.1
     assert body["rows"][0]["trainer_name"] == "Coach Ada"
     # The fixture schedules its class for tomorrow.
-    assert body["rows"][0]["period"] == (utc_today() + timedelta(days=1)).isoformat()
+    assert body["rows"][0]["period"] == (club_today() + timedelta(days=1)).isoformat()
 
 
 # --- Memberships -----------------------------------------------------------
@@ -301,7 +301,7 @@ async def test_trainer_utilisation_pairs_booked_seats_with_capacity(
 async def test_membership_report_lists_expiring_and_churned(
     client: AsyncClient, admin_headers, session_factory
 ) -> None:
-    today = utc_today()
+    today = club_today()
 
     expiring_plan = await _plan(client, admin_headers, days=10, name="Short Plan")
     expiring_member = await _member(client, admin_headers, phone="09126000021")
@@ -345,7 +345,7 @@ async def test_membership_report_lists_expiring_and_churned(
 
 
 async def test_csv_exports_stream_rows(client: AsyncClient, admin_headers) -> None:
-    today = utc_today()
+    today = club_today()
     member = await _member(client, admin_headers, phone="09126000031")
     await _payment(
         client,

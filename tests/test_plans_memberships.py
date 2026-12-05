@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 from httpx import AsyncClient
 
-from app.core.utils import utc_today
+from app.core.utils import club_today
 
 
 async def _create_member(client: AsyncClient, headers: dict, phone: str) -> dict:
@@ -40,7 +40,7 @@ async def test_membership_dates_and_relations(
 ) -> None:
     start = date.fromisoformat(membership["start_date"])
     end = date.fromisoformat(membership["end_date"])
-    assert start == utc_today()
+    assert start == club_today()
     assert end == start + timedelta(days=plan["duration_days"])
     assert membership["status"] == "active"
     assert membership["plan"]["id"] == plan["id"]
@@ -101,7 +101,7 @@ async def test_stale_memberships_are_expired(
         json={"name": "Two Days", "duration_days": 2, "price": "5.00"},
     )
     plan_id = short_plan.json()["id"]
-    start = utc_today() - timedelta(days=10)
+    start = club_today() - timedelta(days=10)
     created = await client.post(
         "/api/v1/memberships",
         headers=admin_headers,

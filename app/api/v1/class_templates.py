@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import DbSession, require_roles
-from app.core.utils import utc_today
+from app.core.utils import club_today
 from app.models.enums import Role
 from app.models.gym_class import ClassTemplate
 from app.models.user import User
@@ -53,7 +53,7 @@ async def create_template(payload: ClassTemplateCreate, db: DbSession, _: Manage
     """Create a weekly schedule and immediately fill the next few weeks."""
     await _ensure_trainer(db, payload.trainer_id)
     data = payload.model_dump()
-    data["starts_on"] = data["starts_on"] or utc_today()
+    data["starts_on"] = data["starts_on"] or club_today()
     template = ClassTemplate(**data)
     db.add(template)
     await db.commit()

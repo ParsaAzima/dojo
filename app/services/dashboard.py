@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.utils import utc_today, utcnow
+from app.core.utils import club_today, utcnow
 from app.models.checkin import CheckIn
 from app.models.enums import (
     MembershipStatus,
@@ -82,7 +82,7 @@ async def build_summary(
     await expire_stale_memberships(db)
 
     now = utcnow()
-    today = utc_today()
+    today = club_today()
     today_start = datetime.combine(today, time.min)
     tomorrow_start = today_start + timedelta(days=1)
     month_start = datetime.combine(today.replace(day=1), time.min)

@@ -2,7 +2,7 @@ from datetime import date, datetime, time, timedelta
 
 from httpx import AsyncClient
 
-from app.core.utils import utc_today
+from app.core.utils import club_today
 
 
 def _at(day: date, hour: int = 10) -> datetime:
@@ -55,7 +55,7 @@ async def _payment(
 async def test_dashboard_range_compares_with_the_previous_period(
     client: AsyncClient, admin_headers
 ) -> None:
-    today = utc_today()
+    today = club_today()
     member = await _member(client, admin_headers, phone="09126000061")
     plan = await _plan(client, admin_headers)
     membership = await client.post(
@@ -99,7 +99,7 @@ async def test_dashboard_range_compares_with_the_previous_period(
 
 
 async def test_dashboard_rejects_inverted_ranges(client: AsyncClient, admin_headers) -> None:
-    today = utc_today()
+    today = club_today()
     response = await client.get(
         f"/api/v1/dashboard/summary?date_from={today}&date_to={today - timedelta(days=1)}",
         headers=admin_headers,
