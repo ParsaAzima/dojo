@@ -116,13 +116,13 @@ Legend: `[x]` done · `[ ]` todo · priorities: **P0** must-have, **P1** next,
 
 ## Phase 12 — Reporting & exports (v0.4.0)
 
-- [ ] **(P1)** Revenue report grouped by day/week/month and payment method
-- [ ] **(P1)** Attendance report by member, class and trainer
-- [ ] **(P1)** Expiring/churned membership report
-- [ ] **(P1)** CSV export endpoints with streaming responses for large ranges
-- [ ] **(P2)** PDF receipt/invoice generation for a payment
-- [ ] **(P2)** Dashboard date-range parameters and comparison with the previous period
-- [ ] **(P2)** Trainer utilisation report (booked seats vs capacity over time)
+- [x] **(P1)** Revenue report grouped by day/week/month and payment method
+- [x] **(P1)** Attendance report by member, class and trainer
+- [x] **(P1)** Expiring/churned membership report
+- [x] **(P1)** CSV export endpoints with streaming responses for large ranges
+- [x] **(P2)** PDF receipt/invoice generation for a payment
+- [x] **(P2)** Dashboard date-range parameters and comparison with the previous period
+- [x] **(P2)** Trainer utilisation report (booked seats vs capacity over time)
 
 ## Phase 13 — Production readiness (v0.4.0)
 

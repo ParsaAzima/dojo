@@ -4,7 +4,7 @@ A pragmatic, production-shaped **MVP REST API** for managing a gym / martial
 arts club. Built with **FastAPI**, **SQLAlchemy 2 (async)** and **SQLite** by
 default, so it runs anywhere with a single command.
 
-> Status: v0.3.0 — self-service member accounts shipped; see
+> Status: v0.4.0 in progress — reporting and exports shipped; see
 > [ROADMAP.md](ROADMAP.md) for what is next.
 
 ## Features
@@ -24,7 +24,10 @@ default, so it runs anywhere with a single command.
   pending-payment reminders, welcome message, console/SMTP email and
   console/Kavenegar/webhook SMS adapters, delivery history and retries
 - Hardening: per-IP rate limiting, login throttling, audit log, security headers
-- Alembic migrations, Docker deployment, CI and a 127-test pytest suite
+- Management reports: revenue by period/method, attendance by member/class/
+  trainer, trainer utilisation, expiring and churned memberships
+- Streaming CSV exports and downloadable PDF payment receipts
+- Alembic migrations, Docker deployment, CI and a 138-test pytest suite
 - Seed script with realistic demo data
 
 ## Tech stack
@@ -144,6 +147,20 @@ All routes are prefixed with `/api/v1`.
 | POST   | `/payments/{id}/refund` | admin               | Refund a paid payment           |
 | GET    | `/dashboard/summary`    | staff               | Front-desk KPIs and revenue     |
 
+### Reports & exports (staff)
+
+| Method | Path                                | Access              | Description                                  |
+| ------ | ----------------------------------- | ------------------- | -------------------------------------------- |
+| GET    | `/reports/revenue`                  | admin, receptionist | Revenue by day/week/month and method         |
+| GET    | `/reports/attendance/members`       | staff               | Class attendance per member                  |
+| GET    | `/reports/attendance/classes`       | staff               | Attendance and fill rate per class           |
+| GET    | `/reports/attendance/trainers`      | staff               | Attendance per trainer                       |
+| GET    | `/reports/trainers/utilisation`     | staff               | Booked seats vs capacity over time           |
+| GET    | `/reports/memberships`              | staff               | Expiring and churned memberships             |
+| GET    | `/reports/exports/{report}.csv`     | staff               | Streamed CSV (`revenue`, `payments`, …)      |
+| GET    | `/payments/{id}/receipt.pdf`        | admin, receptionist | PDF receipt                                  |
+| GET    | `/me/payments/{id}/receipt.pdf`     | member              | Own PDF receipt                              |
+
 ### Member self-service (member accounts)
 
 | Method | Path                              | Description                        |
@@ -192,6 +209,13 @@ All routes are prefixed with `/api/v1`.
 - **Invite/reset links** are stored hashed and are single-use. They do not go
   through the notification outbox yet, so development builds return the reset
   token in the response; production builds never do.
+- **Reports** accept `date_from`/`date_to` (default: the last 30 days) and
+  cover paid money only. `/dashboard/summary` also accepts the same range and
+  adds a comparison with the equally long previous period. CSV exports use
+  `StreamingResponse` and page raw rows, so large ranges are not buffered;
+  `revenue` and `payments` exports are finance-only. PDF receipts are a
+  dependency-free one-page format with Latin-1 text (non-Latin names are
+  replaced until a richer PDF library is added).
 - **Notifications** are queued in an outbox and delivered by the background
   worker (`python -m app.workers.notifications`). Reminders are idempotent per
   membership window, retries back off exponentially, and failed messages stay
@@ -225,7 +249,7 @@ tests/               # pytest suite
 
 ```bash
 uv run ruff check app scripts tests   # lint
-uv run pytest -q                      # 127 tests
+uv run pytest -q                      # 138 tests
 uv run alembic revision --autogenerate -m "change description"
 
 # drain the notification outbox (separate process, poll interval from settings)
