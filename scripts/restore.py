@@ -25,16 +25,18 @@ def restore_sqlite(source: Path, destination: Path) -> Path:
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.exists():
         safety = destination.with_suffix(destination.suffix + ".before-restore")
-        with closing(sqlite3.connect(destination)) as current, closing(
-            sqlite3.connect(safety)
-        ) as copy:
+        with (
+            closing(sqlite3.connect(destination)) as current,
+            closing(sqlite3.connect(safety)) as copy,
+        ):
             current.backup(copy)
             copy.commit()
         destination.unlink()
 
-    with closing(sqlite3.connect(source)) as backup, closing(
-        sqlite3.connect(destination)
-    ) as target:
+    with (
+        closing(sqlite3.connect(source)) as backup,
+        closing(sqlite3.connect(destination)) as target,
+    ):
         backup.backup(target)
         target.commit()
     return destination

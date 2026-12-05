@@ -14,15 +14,11 @@ class DiscountError(Exception):
 
 
 async def get_discount_by_code(db: AsyncSession, code: str) -> DiscountCode | None:
-    result = await db.execute(
-        select(DiscountCode).where(DiscountCode.code == code.strip().upper())
-    )
+    result = await db.execute(select(DiscountCode).where(DiscountCode.code == code.strip().upper()))
     return result.scalar_one_or_none()
 
 
-def price_with_discount(
-    discount: DiscountCode, price: Decimal
-) -> tuple[Decimal, Decimal]:
+def price_with_discount(discount: DiscountCode, price: Decimal) -> tuple[Decimal, Decimal]:
     """Return ``(final_price, discount_amount)`` for the given plan price."""
     if discount.percent_off is not None:
         amount = price * Decimal(discount.percent_off) / Decimal(100)

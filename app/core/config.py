@@ -112,13 +112,9 @@ class Settings(BaseSettings):
         """Fail fast instead of silently shipping an insecure deployment."""
         if self.is_production:
             if self.secret_key == DEFAULT_SECRET_KEY:
-                raise ValueError(
-                    "DOJO_SECRET_KEY must be changed before running in production"
-                )
+                raise ValueError("DOJO_SECRET_KEY must be changed before running in production")
             if len(self.secret_key.encode("utf-8")) < 32:
-                raise ValueError(
-                    "DOJO_SECRET_KEY must be at least 32 bytes long in production"
-                )
+                raise ValueError("DOJO_SECRET_KEY must be at least 32 bytes long in production")
             if self.auto_create_tables:
                 raise ValueError(
                     "DOJO_AUTO_CREATE_TABLES must be false in production; "

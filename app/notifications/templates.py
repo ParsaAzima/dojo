@@ -4,13 +4,11 @@ Keeping the copy in one module makes it easy to localise later without touching
 the scheduling logic.
 """
 
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 
-def membership_expiry(
-    club_name: str, member_name: str, days_left: int, end_date: date
-) -> str:
+def membership_expiry(club_name: str, member_name: str, days_left: int, end_date: date) -> str:
     return (
         f"Hi {member_name}, your {club_name} membership ends in "
         f"{days_left} day(s) on {end_date.isoformat()}. "
@@ -22,9 +20,7 @@ def membership_expiry_subject(club_name: str, days_left: int) -> str:
     return f"Your {club_name} membership ends in {days_left} day(s)"
 
 
-def payment_pending(
-    club_name: str, member_name: str, payment_id: int, amount: Decimal
-) -> str:
+def payment_pending(club_name: str, member_name: str, payment_id: int, amount: Decimal) -> str:
     return (
         f"Hi {member_name}, payment #{payment_id} of {amount} is still pending "
         f"at {club_name}. Please settle it at the front desk."
@@ -36,7 +32,7 @@ def payment_pending_subject(club_name: str) -> str:
 
 
 def waitlist_promoted(
-    club_name: str, member_name: str, class_name: str, starts_at
+    club_name: str, member_name: str, class_name: str, starts_at: datetime
 ) -> str:
     return (
         f"Good news {member_name}! A seat opened in {class_name} at {club_name} "

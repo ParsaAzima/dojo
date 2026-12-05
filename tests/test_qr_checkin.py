@@ -5,9 +5,7 @@ from app.services.checkin_tokens import create_checkin_token
 
 
 async def _token(client: AsyncClient, headers: dict, member_id: int) -> dict:
-    response = await client.post(
-        f"/api/v1/members/{member_id}/checkin-token", headers=headers
-    )
+    response = await client.post(f"/api/v1/members/{member_id}/checkin-token", headers=headers)
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -54,9 +52,7 @@ async def test_qr_token_rejects_bad_signature_and_wrong_type(
     assert wrong_type.status_code == 401
 
     expired, _ = create_checkin_token(member["id"], ttl_seconds=-5)
-    stale = await client.post(
-        "/api/v1/checkins/qr", headers=admin_headers, json={"token": expired}
-    )
+    stale = await client.post("/api/v1/checkins/qr", headers=admin_headers, json={"token": expired})
     assert stale.status_code == 401
 
 

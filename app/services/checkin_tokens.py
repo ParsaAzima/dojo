@@ -9,9 +9,7 @@ from app.core.security import ALGORITHM, TokenError, decode_token
 CHECKIN_TOKEN_TYPE = "checkin"
 
 
-def create_checkin_token(
-    member_id: int, ttl_seconds: int | None = None
-) -> tuple[str, datetime]:
+def create_checkin_token(member_id: int, ttl_seconds: int | None = None) -> tuple[str, datetime]:
     """Return a short-lived signed token that identifies one member."""
     now = datetime.now(UTC)
     ttl = ttl_seconds if ttl_seconds is not None else settings.checkin_token_ttl_seconds

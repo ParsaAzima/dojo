@@ -34,13 +34,7 @@ def build_pdf(lines: list[str]) -> bytes:
             b"/Contents 5 0 R >>"
         ),
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-        (
-            b"<< /Length "
-            + str(len(stream)).encode()
-            + b" >>\nstream\n"
-            + stream
-            + b"\nendstream"
-        ),
+        (b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream"),
     ]
 
     output = bytearray(b"%PDF-1.4\n")
@@ -55,8 +49,7 @@ def build_pdf(lines: list[str]) -> bytes:
     for offset in offsets:
         output += f"{offset:010d} 00000 n \n".encode()
     output += (
-        f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\n"
-        f"startxref\n{xref_offset}\n%%EOF\n"
+        f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref_offset}\n%%EOF\n"
     ).encode()
     return bytes(output)
 

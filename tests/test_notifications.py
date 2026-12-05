@@ -11,9 +11,7 @@ from app.notifications.base import NotificationError
 from app.services import notifications as notification_service
 
 
-async def _make_plan(
-    client: AsyncClient, headers: dict, *, days: int, name: str
-) -> dict:
+async def _make_plan(client: AsyncClient, headers: dict, *, days: int, name: str) -> dict:
     response = await client.post(
         "/api/v1/plans",
         headers=headers,
@@ -69,9 +67,7 @@ async def test_expiry_reminders_cover_windows_and_are_idempotent(
             phone=f"0912300000{index}",
             email=f"window{days}@example.com",
         )
-        await _make_membership(
-            client, admin_headers, member_id=member["id"], plan_id=plan["id"]
-        )
+        await _make_membership(client, admin_headers, member_id=member["id"], plan_id=plan["id"])
 
     async with session_factory() as session:
         assert await notification_service.enqueue_membership_reminders(session) == 3
@@ -83,9 +79,7 @@ async def test_expiry_reminders_cover_windows_and_are_idempotent(
     rows = await _notifications(session_factory, "membership_expiry")
     assert len(rows) == 3
     assert {row.dedupe_key.split(":")[-1] for row in rows} == {"7", "3", "1"}
-    assert all(
-        row.dedupe_key.startswith("membership-expiry:") for row in rows
-    )
+    assert all(row.dedupe_key.startswith("membership-expiry:") for row in rows)
     assert all(row.channel is NotificationChannel.SMS for row in rows)
     assert all("day(s)" in row.body for row in rows)
 
@@ -100,9 +94,7 @@ async def test_reminders_follow_channel_priority(
         phone="09123111111",
         email="priority@example.com",
     )
-    await _make_membership(
-        client, admin_headers, member_id=member["id"], plan_id=plan["id"]
-    )
+    await _make_membership(client, admin_headers, member_id=member["id"], plan_id=plan["id"])
 
     monkeypatch.setattr(settings, "notification_channel_priority", ["email", "sms"])
     monkeypatch.setattr(settings, "notifications_enabled", True)
@@ -121,12 +113,8 @@ async def test_reminders_skip_members_without_a_usable_channel(
     client: AsyncClient, admin_headers, session_factory, monkeypatch
 ) -> None:
     plan = await _make_plan(client, admin_headers, days=7, name="SMS Only Plan")
-    member = await _make_member(
-        client, admin_headers, phone="09123222222", email=None
-    )
-    await _make_membership(
-        client, admin_headers, member_id=member["id"], plan_id=plan["id"]
-    )
+    member = await _make_member(client, admin_headers, phone="09123222222", email=None)
+    await _make_membership(client, admin_headers, member_id=member["id"], plan_id=plan["id"])
 
     # Email is the only allowed channel, but this member has no email address.
     monkeypatch.setattr(settings, "notification_channel_priority", ["email"])
@@ -144,9 +132,7 @@ async def test_delivery_marks_notifications_sent(
     member = await _make_member(
         client, admin_headers, phone="09123333333", email="delivery@example.com"
     )
-    await _make_membership(
-        client, admin_headers, member_id=member["id"], plan_id=plan["id"]
-    )
+    await _make_membership(client, admin_headers, member_id=member["id"], plan_id=plan["id"])
 
     async with session_factory() as session:
         await notification_service.enqueue_membership_reminders(session)
@@ -169,17 +155,13 @@ async def test_failures_retry_with_backoff_then_mark_failed(
     member = await _make_member(
         client, admin_headers, phone="09123444444", email="failure@example.com"
     )
-    await _make_membership(
-        client, admin_headers, member_id=member["id"], plan_id=plan["id"]
-    )
+    await _make_membership(client, admin_headers, member_id=member["id"], plan_id=plan["id"])
 
     class FailingSender:
         async def send(self, _message):
             raise NotificationError("provider down")
 
-    monkeypatch.setattr(
-        notification_service, "get_sender", lambda _channel: FailingSender()
-    )
+    monkeypatch.setattr(notification_service, "get_sender", lambda _channel: FailingSender())
 
     async with session_factory() as session:
         await notification_service.enqueue_membership_reminders(session)
@@ -193,14 +175,10 @@ async def test_failures_retry_with_backoff_then_mark_failed(
         assert rows[0].scheduled_at > start
 
         assert (
-            await notification_service.deliver_pending(
-                session, now=start + timedelta(minutes=10)
-            )
+            await notification_service.deliver_pending(session, now=start + timedelta(minutes=10))
         ).failed == 1
         assert (
-            await notification_service.deliver_pending(
-                session, now=start + timedelta(hours=1)
-            )
+            await notification_service.deliver_pending(session, now=start + timedelta(hours=1))
         ).failed == 1
 
     rows = await _notifications(session_factory, "membership_expiry")
@@ -210,9 +188,7 @@ async def test_failures_retry_with_backoff_then_mark_failed(
 
     # A manual retry puts it back in the queue with a clean slate.
     async with session_factory() as session:
-        notification = (
-            await session.execute(select(Notification))
-        ).scalar_one()
+        notification = (await session.execute(select(Notification))).scalar_one()
         await notification_service.retry_notification(session, notification)
 
     rows = await _notifications(session_factory, "membership_expiry")
@@ -256,19 +232,11 @@ async def test_welcome_message_dedupe_key(
 ) -> None:
     member_id = membership["member_id"]
 
-    await client.post(
-        "/api/v1/checkins", headers=admin_headers, json={"member_id": member_id}
-    )
-    listing = await client.get(
-        f"/api/v1/checkins?member_id={member_id}", headers=admin_headers
-    )
+    await client.post("/api/v1/checkins", headers=admin_headers, json={"member_id": member_id})
+    listing = await client.get(f"/api/v1/checkins?member_id={member_id}", headers=admin_headers)
     checkin_id = listing.json()["items"][0]["id"]
-    await client.post(
-        f"/api/v1/checkins/{checkin_id}/checkout", headers=admin_headers
-    )
-    await client.post(
-        "/api/v1/checkins", headers=admin_headers, json={"member_id": member_id}
-    )
+    await client.post(f"/api/v1/checkins/{checkin_id}/checkout", headers=admin_headers)
+    await client.post("/api/v1/checkins", headers=admin_headers, json={"member_id": member_id})
 
     rows = await _notifications(session_factory, "welcome")
     assert len(rows) == 1
@@ -282,9 +250,7 @@ async def test_pipeline_generates_and_delivers(
     member = await _make_member(
         client, admin_headers, phone="09123666666", email="pipeline@example.com"
     )
-    await _make_membership(
-        client, admin_headers, member_id=member["id"], plan_id=plan["id"]
-    )
+    await _make_membership(client, admin_headers, member_id=member["id"], plan_id=plan["id"])
 
     async with session_factory() as session:
         report = await notification_service.run_pipeline(session)

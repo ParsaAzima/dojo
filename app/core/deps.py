@@ -1,3 +1,4 @@
+from collections.abc import Awaitable, Callable
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
@@ -55,7 +56,7 @@ async def get_active_user(user: CurrentUser) -> User:
 ActiveUser = Annotated[User, Depends(get_active_user)]
 
 
-def require_roles(*roles: Role):
+def require_roles(*roles: Role) -> Callable[[User], Awaitable[User]]:
     """Dependency factory that allows only the given staff roles."""
 
     async def checker(user: ActiveUser) -> User:

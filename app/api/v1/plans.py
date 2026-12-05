@@ -26,7 +26,9 @@ async def _get_plan_or_404(db: AsyncSession, plan_id: int) -> Plan:
     return plan
 
 
-async def _ensure_name_available(db: AsyncSession, name: str, *, exclude_id: int | None = None):
+async def _ensure_name_available(
+    db: AsyncSession, name: str, *, exclude_id: int | None = None
+) -> None:
     query = select(Plan.id).where(Plan.name == name)
     if exclude_id is not None:
         query = query.where(Plan.id != exclude_id)
@@ -60,9 +62,7 @@ async def list_plans(
     if active_only:
         query = query.where(Plan.is_active.is_(True))
         count_query = count_query.where(Plan.is_active.is_(True))
-    total, items = await paginate(
-        db, query.order_by(Plan.id), count_query, skip=skip, limit=limit
-    )
+    total, items = await paginate(db, query.order_by(Plan.id), count_query, skip=skip, limit=limit)
     return Page(items=items, total=total, skip=skip, limit=limit)
 
 

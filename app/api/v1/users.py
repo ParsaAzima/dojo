@@ -23,9 +23,7 @@ async def _ensure_branch(db: AsyncSession, branch_id: int | None) -> None:
         return
     branch = await db.get(Branch, branch_id)
     if branch is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Branch not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Branch not found")
     if not branch.is_active:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Branch is no longer active"
@@ -84,10 +82,9 @@ async def list_users(
         count_query = count_query.where(condition)
 
     total = (await db.execute(count_query)).scalar_one()
-    rows = (
-        (await db.execute(query.order_by(User.id).offset(skip).limit(limit))).scalars().all()
-    )
-    return Page(items=list(rows), total=total, skip=skip, limit=limit)
+    rows = (await db.execute(query.order_by(User.id).offset(skip).limit(limit))).scalars().all()
+    items = [UserRead.model_validate(row) for row in rows]
+    return Page(items=items, total=total, skip=skip, limit=limit)
 
 
 @router.get("/{user_id}", response_model=UserRead)

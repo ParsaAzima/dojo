@@ -33,9 +33,7 @@ class Member(TimestampMixin, Base):
         nullable=False,
         index=True,
     )
-    joined_at: Mapped[date] = mapped_column(
-        Date, default=utc_today, nullable=False, index=True
-    )
+    joined_at: Mapped[date] = mapped_column(Date, default=utc_today, nullable=False, index=True)
 
     @property
     def full_name(self) -> str:

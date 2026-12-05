@@ -43,9 +43,7 @@ async def _plan(client: AsyncClient, headers: dict, *, days: int, name: str) -> 
     return response.json()
 
 
-async def _membership(
-    client: AsyncClient, headers: dict, *, member_id: int, plan_id: int
-) -> dict:
+async def _membership(client: AsyncClient, headers: dict, *, member_id: int, plan_id: int) -> dict:
     response = await client.post(
         "/api/v1/memberships",
         headers=headers,
@@ -116,9 +114,7 @@ async def _class(
     return response.json()
 
 
-async def _book(
-    client: AsyncClient, headers: dict, *, session_id: int, member_id: int
-) -> dict:
+async def _book(client: AsyncClient, headers: dict, *, session_id: int, member_id: int) -> dict:
     response = await client.post(
         f"/api/v1/classes/{session_id}/bookings",
         headers=headers,
@@ -138,20 +134,35 @@ async def test_revenue_report_groups_by_method_and_period(
     today = utc_today()
 
     await _payment(
-        client, admin_headers, member_id=member["id"], amount="50.00",
-        method="cash", paid_at=_at(today, 10),
+        client,
+        admin_headers,
+        member_id=member["id"],
+        amount="50.00",
+        method="cash",
+        paid_at=_at(today, 10),
     )
     await _payment(
-        client, admin_headers, member_id=member["id"], amount="25.00",
-        method="card", paid_at=_at(today, 11),
+        client,
+        admin_headers,
+        member_id=member["id"],
+        amount="25.00",
+        method="card",
+        paid_at=_at(today, 11),
     )
     await _payment(
-        client, admin_headers, member_id=member["id"], amount="10.00",
-        method="cash", paid_at=_at(today - timedelta(days=40), 12),
+        client,
+        admin_headers,
+        member_id=member["id"],
+        amount="10.00",
+        method="cash",
+        paid_at=_at(today - timedelta(days=40), 12),
     )
     # Pending money is not revenue.
     await _payment(
-        client, admin_headers, member_id=member["id"], amount="99.00",
+        client,
+        admin_headers,
+        member_id=member["id"],
+        amount="99.00",
         status="pending",
     )
 
@@ -187,13 +198,10 @@ async def test_revenue_report_groups_by_method_and_period(
     ]
 
 
-async def test_revenue_report_rejects_inverted_ranges(
-    client: AsyncClient, admin_headers
-) -> None:
+async def test_revenue_report_rejects_inverted_ranges(client: AsyncClient, admin_headers) -> None:
     today = utc_today()
     response = await client.get(
-        "/api/v1/reports/revenue"
-        f"?date_from={today}&date_to={today - timedelta(days=1)}",
+        f"/api/v1/reports/revenue?date_from={today}&date_to={today - timedelta(days=1)}",
         headers=admin_headers,
     )
     assert response.status_code == 400
@@ -203,9 +211,7 @@ async def test_revenue_report_rejects_inverted_ranges(
 # --- Attendance ------------------------------------------------------------
 
 
-async def _attendance_fixture(
-    client: AsyncClient, admin_headers: dict, session_factory
-) -> dict:
+async def _attendance_fixture(client: AsyncClient, admin_headers: dict, session_factory) -> dict:
     trainer_id = await _trainer(session_factory)
     first = await _member(client, admin_headers, phone="09126000011", first_name="Ann")
     second = await _member(client, admin_headers, phone="09126000012", first_name="Bob")
@@ -217,12 +223,8 @@ async def _attendance_fixture(
     second_booking = await _book(
         client, admin_headers, session_id=session["id"], member_id=second["id"]
     )
-    await client.post(
-        f"/api/v1/bookings/{first_booking['id']}/attend", headers=admin_headers
-    )
-    await client.post(
-        f"/api/v1/bookings/{second_booking['id']}/no-show", headers=admin_headers
-    )
+    await client.post(f"/api/v1/bookings/{first_booking['id']}/attend", headers=admin_headers)
+    await client.post(f"/api/v1/bookings/{second_booking['id']}/no-show", headers=admin_headers)
     return {"trainer_id": trainer_id, "session": session, "first": first, "second": second}
 
 
@@ -342,13 +344,14 @@ async def test_membership_report_lists_expiring_and_churned(
 # --- CSV exports -----------------------------------------------------------
 
 
-async def test_csv_exports_stream_rows(
-    client: AsyncClient, admin_headers
-) -> None:
+async def test_csv_exports_stream_rows(client: AsyncClient, admin_headers) -> None:
     today = utc_today()
     member = await _member(client, admin_headers, phone="09126000031")
     await _payment(
-        client, admin_headers, member_id=member["id"], amount="40.00",
+        client,
+        admin_headers,
+        member_id=member["id"],
+        amount="40.00",
         paid_at=_at(today),
     )
 
@@ -382,9 +385,7 @@ async def test_csv_exports_stream_rows(
     assert member_rows[0][0] == "id"
     assert len(member_rows) == 2
 
-    unknown = await client.get(
-        "/api/v1/reports/exports/unknown.csv", headers=admin_headers
-    )
+    unknown = await client.get("/api/v1/reports/exports/unknown.csv", headers=admin_headers)
     assert unknown.status_code == 404
 
 
@@ -395,15 +396,9 @@ async def test_reports_rbac(client: AsyncClient, admin_headers, make_staff) -> N
     receptionist = await make_staff()
     trainer = await make_staff(Role.TRAINER)
 
-    assert (
-        await client.get("/api/v1/reports/revenue", headers=admin_headers)
-    ).status_code == 200
-    assert (
-        await client.get("/api/v1/reports/revenue", headers=receptionist)
-    ).status_code == 200
-    assert (
-        await client.get("/api/v1/reports/revenue", headers=trainer)
-    ).status_code == 403
+    assert (await client.get("/api/v1/reports/revenue", headers=admin_headers)).status_code == 200
+    assert (await client.get("/api/v1/reports/revenue", headers=receptionist)).status_code == 200
+    assert (await client.get("/api/v1/reports/revenue", headers=trainer)).status_code == 403
     assert (
         await client.get("/api/v1/reports/attendance/members", headers=trainer)
     ).status_code == 200

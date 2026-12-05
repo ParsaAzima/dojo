@@ -10,6 +10,7 @@ import io
 from collections.abc import AsyncIterator
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from typing import cast
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -34,6 +35,7 @@ from app.schemas.report import (
     AttendanceMemberRow,
     ChurnedMemberRow,
     ExpiringMembershipRow,
+    GroupBy,
     MembershipReport,
     RevenueBucket,
     RevenueReport,
@@ -106,6 +108,8 @@ async def revenue_report(
     count = 0
 
     for payment in result.scalars().all():
+        if payment.paid_at is None:
+            continue
         key = _period_key(payment.paid_at, group_by)
         bucket = buckets.get(key)
         if bucket is None:
@@ -127,7 +131,7 @@ async def revenue_report(
     return RevenueReport(
         date_from=date_from,
         date_to=date_to,
-        group_by=group_by,
+        group_by=cast(GroupBy, group_by),
         count=count,
         total=total,
         by_method=by_method,
@@ -215,9 +219,7 @@ async def attendance_by_class(
         attended = sum(
             1 for booking in session.bookings if booking.status is BookingStatus.ATTENDED
         )
-        no_show = sum(
-            1 for booking in session.bookings if booking.status is BookingStatus.NO_SHOW
-        )
+        no_show = sum(1 for booking in session.bookings if booking.status is BookingStatus.NO_SHOW)
         rows.append(
             AttendanceClassRow(
                 session_id=session.id,
@@ -315,9 +317,11 @@ async def membership_report(
     ]
 
     active_member_ids = set(
-        (await db.execute(select(Membership.member_id).where(
-            Membership.status == MembershipStatus.ACTIVE
-        ))).scalars()
+        (
+            await db.execute(
+                select(Membership.member_id).where(Membership.status == MembershipStatus.ACTIVE)
+            )
+        ).scalars()
     )
     expired_result = await db.execute(
         select(Membership)
@@ -413,14 +417,12 @@ async def trainer_utilisation_report(
     return TrainerUtilisationReport(
         date_from=date_from,
         date_to=date_to,
-        group_by=group_by,
+        group_by=cast(GroupBy, group_by),
         sessions=sum(row.sessions for row in items),
         capacity=sum(row.capacity for row in items),
         booked=sum(row.booked for row in items),
         attended=sum(row.attended for row in items),
-        utilisation=_rate(
-            sum(row.attended for row in items), sum(row.capacity for row in items)
-        ),
+        utilisation=_rate(sum(row.attended for row in items), sum(row.capacity for row in items)),
         rows=items,
     )
 
@@ -437,9 +439,7 @@ def _csv_line(values: list[object]) -> str:
 async def revenue_csv_rows(
     db: AsyncSession, *, date_from: date, date_to: date, group_by: str
 ) -> AsyncIterator[str]:
-    report = await revenue_report(
-        db, date_from=date_from, date_to=date_to, group_by=group_by
-    )
+    report = await revenue_report(db, date_from=date_from, date_to=date_to, group_by=group_by)
     yield _csv_line(["period", "total", "count", "cash", "card", "online"])
     for bucket in report.buckets:
         yield _csv_line(
@@ -511,9 +511,7 @@ async def attendance_trainers_csv_rows(
     report = await attendance_by_trainer(db, date_from=date_from, date_to=date_to)
     yield _csv_line(["trainer_id", "trainer_name", "sessions", "attended", "no_show"])
     for row in report.rows:
-        yield _csv_line(
-            [row.trainer_id, row.trainer_name, row.sessions, row.attended, row.no_show]
-        )
+        yield _csv_line([row.trainer_id, row.trainer_name, row.sessions, row.attended, row.no_show])
 
 
 async def payments_csv_rows(
@@ -567,9 +565,7 @@ async def payments_csv_rows(
 async def members_csv_rows(
     db: AsyncSession, *, date_from: date, date_to: date, group_by: str
 ) -> AsyncIterator[str]:
-    yield _csv_line(
-        ["id", "first_name", "last_name", "phone", "email", "status", "joined_at"]
-    )
+    yield _csv_line(["id", "first_name", "last_name", "phone", "email", "status", "joined_at"])
     offset = 0
     while True:
         result = await db.execute(

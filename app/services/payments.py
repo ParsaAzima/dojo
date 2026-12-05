@@ -9,9 +9,7 @@ from app.schemas.payment import PaymentCreate
 
 async def reload_payment(db: AsyncSession, payment_id: int) -> Payment:
     result = await db.execute(
-        select(Payment)
-        .where(Payment.id == payment_id)
-        .execution_options(populate_existing=True)
+        select(Payment).where(Payment.id == payment_id).execution_options(populate_existing=True)
     )
     return result.scalar_one()
 

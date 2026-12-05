@@ -17,9 +17,7 @@ def scoped_branch_id(user: User) -> int | None:
     return user.branch_id
 
 
-async def resolve_branch_id(
-    db: AsyncSession, user: User, requested: int | None
-) -> int | None:
+async def resolve_branch_id(db: AsyncSession, user: User, requested: int | None) -> int | None:
     """Validate and apply the branch a staff account may write to."""
     scoped = scoped_branch_id(user)
     if scoped is not None:
@@ -34,9 +32,7 @@ async def resolve_branch_id(
         return None
     branch = await db.get(Branch, requested)
     if branch is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Branch not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Branch not found")
     if not branch.is_active:
         raise BranchError("Branch is no longer active")
     return branch.id

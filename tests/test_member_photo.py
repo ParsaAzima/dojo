@@ -26,14 +26,10 @@ async def test_upload_and_remove_member_photo(
     key = url.removeprefix("/media/")
     assert (tmp_path / key).read_bytes() == PNG_BYTES
 
-    detail = await client.get(
-        f"/api/v1/members/{member['id']}", headers=admin_headers
-    )
+    detail = await client.get(f"/api/v1/members/{member['id']}", headers=admin_headers)
     assert detail.json()["photo_url"] == url
 
-    removed = await client.delete(
-        f"/api/v1/members/{member['id']}/photo", headers=admin_headers
-    )
+    removed = await client.delete(f"/api/v1/members/{member['id']}/photo", headers=admin_headers)
     assert removed.status_code == 200
     assert removed.json()["photo_url"] is None
 

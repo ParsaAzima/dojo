@@ -1,6 +1,6 @@
 """Failed-login throttling shared by email and client IP."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -42,16 +42,14 @@ async def seconds_until_unlocked(
     return longest
 
 
-def _should_lock(attempt: LoginAttempt, now) -> bool:
+def _should_lock(attempt: LoginAttempt, now: datetime) -> bool:
     window = timedelta(minutes=settings.login_window_minutes)
     return attempt.failed_count >= settings.login_max_attempts and (
         now - attempt.window_started_at <= window
     )
 
 
-async def register_failure(
-    db: AsyncSession, email: str, ip_address: str | None
-) -> None:
+async def register_failure(db: AsyncSession, email: str, ip_address: str | None) -> None:
     """Count a failed login and lock the key(s) once the threshold is crossed."""
     now = utcnow()
     window = timedelta(minutes=settings.login_window_minutes)
@@ -73,18 +71,12 @@ async def register_failure(
         attempt.locked_until = None
 
         if _should_lock(attempt, now):
-            attempt.locked_until = now + timedelta(
-                minutes=settings.login_lockout_minutes
-            )
+            attempt.locked_until = now + timedelta(minutes=settings.login_lockout_minutes)
 
     await db.commit()
 
 
-async def clear_failures(
-    db: AsyncSession, email: str, ip_address: str | None
-) -> None:
+async def clear_failures(db: AsyncSession, email: str, ip_address: str | None) -> None:
     """Forget failed attempts after a successful login."""
-    await db.execute(
-        delete(LoginAttempt).where(LoginAttempt.key.in_(_keys(email, ip_address)))
-    )
+    await db.execute(delete(LoginAttempt).where(LoginAttempt.key.in_(_keys(email, ip_address))))
     await db.commit()

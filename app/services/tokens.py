@@ -54,9 +54,7 @@ async def issue_token_pair(
     return _build_token(user, jti), jti
 
 
-async def revoke_all_refresh_tokens(
-    db: AsyncSession, user_id: int, *, commit: bool = True
-) -> int:
+async def revoke_all_refresh_tokens(db: AsyncSession, user_id: int, *, commit: bool = True) -> int:
     result = await db.execute(
         update(RefreshToken)
         .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
@@ -64,7 +62,7 @@ async def revoke_all_refresh_tokens(
     )
     if commit:
         await db.commit()
-    return result.rowcount or 0
+    return getattr(result, "rowcount", 0) or 0
 
 
 async def logout_user(db: AsyncSession, user: User) -> None:

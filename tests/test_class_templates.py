@@ -20,9 +20,7 @@ async def _create_template(client: AsyncClient, headers: dict, **overrides) -> d
         "starts_on": starts_on.isoformat(),
     }
     payload.update(overrides)
-    response = await client.post(
-        "/api/v1/class-templates", headers=headers, json=payload
-    )
+    response = await client.post("/api/v1/class-templates", headers=headers, json=payload)
     assert response.status_code == 201, response.text
     return response.json()
 
@@ -75,9 +73,7 @@ async def test_generate_is_idempotent_and_stops_at_horizon(
     assert len({item["starts_at"] for item in sessions}) == 8
 
 
-async def test_deactivated_template_stops_generating(
-    client: AsyncClient, admin_headers
-) -> None:
+async def test_deactivated_template_stops_generating(client: AsyncClient, admin_headers) -> None:
     template = await _create_template(client, admin_headers)
     deactivated = await client.delete(
         f"/api/v1/class-templates/{template['id']}", headers=admin_headers
@@ -90,9 +86,7 @@ async def test_deactivated_template_stops_generating(
     )
     assert blocked.status_code == 400
 
-    inactive = await client.get(
-        "/api/v1/class-templates?is_active=false", headers=admin_headers
-    )
+    inactive = await client.get("/api/v1/class-templates?is_active=false", headers=admin_headers)
     assert inactive.json()["total"] == 1
 
 

@@ -25,9 +25,7 @@ async def _member_account(
     assert created.status_code == 201, created.text
     member = created.json()
 
-    invited = await client.post(
-        f"/api/v1/members/{member['id']}/invite", headers=admin_headers
-    )
+    invited = await client.post(f"/api/v1/members/{member['id']}/invite", headers=admin_headers)
     accepted = await client.post(
         "/api/v1/auth/accept-invite",
         json={"token": invited.json()["token"], "password": "member-pass-123"},
@@ -88,38 +86,24 @@ async def test_admin_can_run_the_pipeline_and_read_history(
     assert item["channel"] == "sms"
     assert item["template"] == "membership_expiry"
 
-    filtered = await client.get(
-        "/api/v1/notifications?status=failed", headers=admin_headers
-    )
+    filtered = await client.get("/api/v1/notifications?status=failed", headers=admin_headers)
     assert filtered.json()["total"] == 0
 
-    detail = await client.get(
-        f"/api/v1/notifications/{item['id']}", headers=admin_headers
-    )
+    detail = await client.get(f"/api/v1/notifications/{item['id']}", headers=admin_headers)
     assert detail.status_code == 200
     assert detail.json()["id"] == item["id"]
 
-    audit = await client.get(
-        "/api/v1/audit-logs?action=notification.run", headers=admin_headers
-    )
+    audit = await client.get("/api/v1/audit-logs?action=notification.run", headers=admin_headers)
     assert audit.json()["total"] == 1
 
 
-async def test_notification_rbac(
-    client: AsyncClient, admin_headers, make_staff
-) -> None:
+async def test_notification_rbac(client: AsyncClient, admin_headers, make_staff) -> None:
     receptionist = await make_staff()
     trainer = await make_staff(Role.TRAINER)
 
-    assert (
-        await client.get("/api/v1/notifications", headers=receptionist)
-    ).status_code == 200
-    assert (
-        await client.get("/api/v1/notifications", headers=trainer)
-    ).status_code == 403
-    assert (
-        await client.post("/api/v1/notifications/run", headers=receptionist)
-    ).status_code == 403
+    assert (await client.get("/api/v1/notifications", headers=receptionist)).status_code == 200
+    assert (await client.get("/api/v1/notifications", headers=trainer)).status_code == 403
+    assert (await client.post("/api/v1/notifications/run", headers=receptionist)).status_code == 403
 
 
 async def test_retry_resets_a_failed_notification(
@@ -152,27 +136,19 @@ async def test_retry_resets_a_failed_notification(
 
     receptionist = await make_staff()
     assert (
-        await client.post(
-            f"/api/v1/notifications/{failed_id}/retry", headers=receptionist
-        )
+        await client.post(f"/api/v1/notifications/{failed_id}/retry", headers=receptionist)
     ).status_code == 403
 
-    retried = await client.post(
-        f"/api/v1/notifications/{failed_id}/retry", headers=admin_headers
-    )
+    retried = await client.post(f"/api/v1/notifications/{failed_id}/retry", headers=admin_headers)
     assert retried.status_code == 200, retried.text
     assert retried.json()["status"] == "pending"
     assert retried.json()["attempts"] == 0
     assert retried.json()["last_error"] is None
 
-    rejected = await client.post(
-        f"/api/v1/notifications/{sent_id}/retry", headers=admin_headers
-    )
+    rejected = await client.post(f"/api/v1/notifications/{sent_id}/retry", headers=admin_headers)
     assert rejected.status_code == 400
 
-    missing = await client.post(
-        "/api/v1/notifications/9999/retry", headers=admin_headers
-    )
+    missing = await client.post("/api/v1/notifications/9999/retry", headers=admin_headers)
     assert missing.status_code == 404
 
 
@@ -211,6 +187,4 @@ async def test_member_sees_only_their_own_notifications(
     assert "provider_message_id" not in item
     assert "attempts" not in item
 
-    assert (
-        await client.get("/api/v1/notifications", headers=first["headers"])
-    ).status_code == 403
+    assert (await client.get("/api/v1/notifications", headers=first["headers"])).status_code == 403

@@ -41,9 +41,7 @@ def _request_meta(request: Request) -> tuple[str | None, str | None]:
     return user_agent, ip_address
 
 
-async def _login(
-    db: DbSession, email: str, password: str, request: Request
-) -> Token:
+async def _login(db: DbSession, email: str, password: str, request: Request) -> Token:
     user_agent, ip_address = _request_meta(request)
 
     locked_for = await seconds_until_unlocked(db, email, ip_address)
@@ -51,10 +49,7 @@ async def _login(
         minutes = max(1, round(locked_for / 60))
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=(
-                "Too many failed login attempts. "
-                f"Try again in about {minutes} minute(s)."
-            ),
+            detail=(f"Too many failed login attempts. Try again in about {minutes} minute(s)."),
             headers={"Retry-After": str(locked_for)},
         )
 
@@ -67,14 +62,10 @@ async def _login(
             headers={"WWW-Authenticate": "Bearer"},
         )
     if not user.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="Account is disabled"
-        )
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is disabled")
 
     await clear_failures(db, email, ip_address)
-    token, _ = await issue_token_pair(
-        db, user, user_agent=user_agent, ip_address=ip_address
-    )
+    token, _ = await issue_token_pair(db, user, user_agent=user_agent, ip_address=ip_address)
     return token
 
 
@@ -122,9 +113,7 @@ async def read_me(user: ActiveUser) -> User:
     status_code=status.HTTP_202_ACCEPTED,
     summary="Request a password reset link",
 )
-async def forgot_password(
-    payload: PasswordResetRequest, db: DbSession
-) -> PasswordResetAccepted:
+async def forgot_password(payload: PasswordResetRequest, db: DbSession) -> PasswordResetAccepted:
     detail = "If an account exists for this email, a reset link has been sent"
     user = await get_user_by_email(db, payload.email)
 
@@ -169,9 +158,7 @@ async def reset_password(payload: PasswordResetComplete, db: DbSession) -> Messa
     response_model=Token,
     summary="Activate a member account with an invitation token",
 )
-async def accept_invite(
-    payload: AcceptInviteRequest, db: DbSession, request: Request
-) -> Token:
+async def accept_invite(payload: AcceptInviteRequest, db: DbSession, request: Request) -> Token:
     user = await consume_token(db, payload.token, TokenPurpose.INVITE)
     if user is None or user.role is not Role.MEMBER:
         raise HTTPException(
@@ -190,9 +177,7 @@ async def accept_invite(
     await db.commit()
 
     user_agent, ip_address = _request_meta(request)
-    token, _ = await issue_token_pair(
-        db, user, user_agent=user_agent, ip_address=ip_address
-    )
+    token, _ = await issue_token_pair(db, user, user_agent=user_agent, ip_address=ip_address)
     return token
 
 
@@ -208,9 +193,7 @@ async def update_password(
     payload: ChangePasswordRequest, user: ActiveUser, db: DbSession
 ) -> Message:
     """Require the current password, then sign out every existing session."""
-    changed = await change_password(
-        db, user, payload.current_password, payload.new_password
-    )
+    changed = await change_password(db, user, payload.current_password, payload.new_password)
     if not changed:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

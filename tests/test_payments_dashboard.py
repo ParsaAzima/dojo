@@ -29,15 +29,11 @@ async def test_record_and_refund_payment(
     assert payment["paid_at"] is not None
     assert payment["member"]["id"] == member["id"]
 
-    refunded = await client.post(
-        f"/api/v1/payments/{payment['id']}/refund", headers=admin_headers
-    )
+    refunded = await client.post(f"/api/v1/payments/{payment['id']}/refund", headers=admin_headers)
     assert refunded.status_code == 200
     assert refunded.json()["status"] == "refunded"
 
-    double = await client.post(
-        f"/api/v1/payments/{payment['id']}/refund", headers=admin_headers
-    )
+    double = await client.post(f"/api/v1/payments/{payment['id']}/refund", headers=admin_headers)
     assert double.status_code == 400
 
 
@@ -81,9 +77,7 @@ async def test_payment_membership_must_match_member(
     assert response.status_code == 400
 
 
-async def test_finance_permissions(
-    client: AsyncClient, make_staff, member: dict
-) -> None:
+async def test_finance_permissions(client: AsyncClient, make_staff, member: dict) -> None:
     receptionist = await make_staff(Role.RECEPTIONIST)
     trainer = await make_staff(Role.TRAINER)
 
@@ -103,9 +97,7 @@ async def test_finance_permissions(
     assert trainer_read.status_code == 403
 
 
-async def test_payment_listing(
-    client: AsyncClient, admin_headers, member: dict
-) -> None:
+async def test_payment_listing(client: AsyncClient, admin_headers, member: dict) -> None:
     await client.post(
         "/api/v1/payments",
         headers=admin_headers,

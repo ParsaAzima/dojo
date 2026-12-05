@@ -1,11 +1,12 @@
 import logging
 import time
 import uuid
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -27,7 +28,7 @@ logger = logging.getLogger("app.request")
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI):
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     if settings.auto_create_tables and not settings.is_production:
         await init_db()
     yield
@@ -60,20 +61,26 @@ def create_app() -> FastAPI:
     app.mount("/media", StaticFiles(directory=media_dir), name="media")
 
     @app.middleware("http")
-    async def rate_limit_middleware(request: Request, call_next):
+    async def rate_limit_middleware(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
         limited = check_rate_limit(request)
         if limited is not None:
             return limited
         return await call_next(request)
 
     @app.middleware("http")
-    async def security_headers_middleware(request: Request, call_next):
+    async def security_headers_middleware(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
         response = await call_next(request)
         apply_security_headers(response)
         return response
 
     @app.middleware("http")
-    async def request_context_middleware(request: Request, call_next):
+    async def request_context_middleware(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
         request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex
         token = REQUEST_ID.set(request_id)
         started = time.perf_counter()
@@ -103,7 +110,7 @@ def create_app() -> FastAPI:
         return response
 
     @app.get("/", tags=["system"], summary="Service metadata")
-    async def root() -> dict:
+    async def root() -> dict[str, Any]:
         return {
             "name": "dojo",
             "version": __version__,
@@ -112,7 +119,9 @@ def create_app() -> FastAPI:
         }
 
     @app.get("/health", tags=["system"], summary="Liveness and database check")
-    async def health(db: Annotated[AsyncSession, Depends(get_db)]) -> dict:
+    async def health(
+        db: Annotated[AsyncSession, Depends(get_db)],
+    ) -> dict[str, str]:
         await db.execute(text("SELECT 1"))
         return {"status": "ok"}
 

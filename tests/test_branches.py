@@ -2,9 +2,7 @@ from httpx import AsyncClient
 
 
 async def _login(client: AsyncClient, email: str, password: str = "password123") -> dict:
-    response = await client.post(
-        "/api/v1/auth/login", json={"email": email, "password": password}
-    )
+    response = await client.post("/api/v1/auth/login", json={"email": email, "password": password})
     assert response.status_code == 200, response.text
     return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
@@ -27,15 +25,11 @@ async def _member(client: AsyncClient, headers: dict, phone: str, **extra) -> di
     return response.json()
 
 
-async def test_branch_management_and_duplicate_names(
-    client: AsyncClient, admin_headers
-) -> None:
+async def test_branch_management_and_duplicate_names(client: AsyncClient, admin_headers) -> None:
     north = await _branch(client, admin_headers, "North")
     assert north["is_active"] is True
 
-    duplicate = await client.post(
-        "/api/v1/branches", headers=admin_headers, json={"name": "north"}
-    )
+    duplicate = await client.post("/api/v1/branches", headers=admin_headers, json={"name": "north"})
     assert duplicate.status_code == 409
 
     listed = await client.get("/api/v1/branches", headers=admin_headers)
@@ -84,16 +78,12 @@ async def test_staff_only_see_their_branch(client: AsyncClient, admin_headers) -
     north_member = await _member(client, staff_headers, "09120000402")
     assert north_member["branch_id"] == north["id"]
 
-    south_member = await _member(
-        client, admin_headers, "09120000403", branch_id=south["id"]
-    )
+    south_member = await _member(client, admin_headers, "09120000403", branch_id=south["id"])
 
     visible = await client.get("/api/v1/members", headers=staff_headers)
     assert [item["id"] for item in visible.json()["items"]] == [north_member["id"]]
 
-    hidden = await client.get(
-        f"/api/v1/members/{south_member['id']}", headers=staff_headers
-    )
+    hidden = await client.get(f"/api/v1/members/{south_member['id']}", headers=staff_headers)
     assert hidden.status_code == 404
 
     cross_branch = await client.post(
@@ -115,15 +105,11 @@ async def test_staff_only_see_their_branch(client: AsyncClient, admin_headers) -
     )
     assert check_in.status_code == 403
 
-    admin_view = await client.get(
-        f"/api/v1/members?branch_id={south['id']}", headers=admin_headers
-    )
+    admin_view = await client.get(f"/api/v1/members?branch_id={south['id']}", headers=admin_headers)
     assert [item["id"] for item in admin_view.json()["items"]] == [south_member["id"]]
 
 
-async def test_classes_are_scoped_to_the_branch(
-    client: AsyncClient, admin_headers
-) -> None:
+async def test_classes_are_scoped_to_the_branch(client: AsyncClient, admin_headers) -> None:
     from datetime import UTC, datetime, timedelta
 
     north = await _branch(client, admin_headers, "North")

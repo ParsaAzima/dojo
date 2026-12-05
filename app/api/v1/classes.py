@@ -72,9 +72,7 @@ async def _ensure_trainer(db: AsyncSession, trainer_id: int | None) -> None:
         return
     trainer = await db.get(User, trainer_id)
     if trainer is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Trainer not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trainer not found")
     if trainer.role not in (Role.TRAINER, Role.ADMIN):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -90,9 +88,7 @@ async def create_class(
     try:
         branch_id = await resolve_branch_id(db, current, payload.branch_id)
     except BranchError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     payload = payload.model_copy(update={"branch_id": branch_id})
     session = ClassSession(**payload.model_dump())
     db.add(session)
@@ -218,9 +214,7 @@ async def cancel_class(
 
 
 @router.get("/{session_id}/bookings", response_model=list[BookingRead])
-async def list_class_bookings(
-    session_id: int, db: DbSession, _: Staff
-) -> list[Booking]:
+async def list_class_bookings(session_id: int, db: DbSession, _: Staff) -> list[Booking]:
     await _get_session_or_404(db, session_id)
     result = await db.execute(
         select(Booking).where(Booking.session_id == session_id).order_by(Booking.id)
@@ -251,19 +245,13 @@ async def book_member(
     try:
         return await book_into_session(db, session, member)
     except BookingNotAllowed as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except BookingConflict as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
 
 
 @router.get("/{session_id}/waitlist", response_model=list[WaitlistRead])
-async def list_waitlist(
-    session_id: int, db: DbSession, _: Staff
-) -> list[WaitlistEntry]:
+async def list_waitlist(session_id: int, db: DbSession, _: Staff) -> list[WaitlistEntry]:
     await _get_session_or_404(db, session_id)
     result = await db.execute(
         select(WaitlistEntry)
@@ -290,13 +278,9 @@ async def add_to_waitlist(
     try:
         return await join_waitlist(db, session, member)
     except BookingNotAllowed as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except BookingConflict as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
 
 
 @router.delete("/{session_id}/waitlist/{entry_id}", response_model=WaitlistRead)

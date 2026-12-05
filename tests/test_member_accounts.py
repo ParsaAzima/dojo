@@ -41,9 +41,7 @@ async def test_invite_and_accept_flow(client: AsyncClient, admin_headers) -> Non
     assert accepted.status_code == 200, accepted.text
     access = accepted.json()["access_token"]
 
-    me = await client.get(
-        "/api/v1/auth/me", headers={"Authorization": f"Bearer {access}"}
-    )
+    me = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {access}"})
     assert me.status_code == 200
     assert me.json()["role"] == "member"
     assert me.json()["member_id"] == member["id"]
@@ -69,9 +67,7 @@ async def test_invite_requires_email(client: AsyncClient, admin_headers) -> None
     assert "email" in response.json()["detail"].lower()
 
 
-async def test_inactive_member_cannot_be_invited(
-    client: AsyncClient, admin_headers
-) -> None:
+async def test_inactive_member_cannot_be_invited(client: AsyncClient, admin_headers) -> None:
     member = await _member(client, admin_headers, email="inactive@example.com")
     await client.delete(f"/api/v1/members/{member['id']}", headers=admin_headers)
 
@@ -79,9 +75,7 @@ async def test_inactive_member_cannot_be_invited(
     assert response.status_code == 400
 
 
-async def test_reinvite_supersedes_the_previous_token(
-    client: AsyncClient, admin_headers
-) -> None:
+async def test_reinvite_supersedes_the_previous_token(client: AsyncClient, admin_headers) -> None:
     member = await _member(client, admin_headers, email="reinvite@example.com")
 
     first = (await _invite(client, admin_headers, member["id"])).json()["token"]
@@ -104,17 +98,13 @@ async def test_reinvite_supersedes_the_previous_token(
     assert again.status_code == 409
 
 
-async def test_invite_conflicts_with_staff_email(
-    client: AsyncClient, admin_headers
-) -> None:
+async def test_invite_conflicts_with_staff_email(client: AsyncClient, admin_headers) -> None:
     member = await _member(client, admin_headers, email="admin@test.com")
     response = await _invite(client, admin_headers, member["id"])
     assert response.status_code == 409
 
 
-async def test_only_front_desk_can_invite(
-    client: AsyncClient, admin_headers, make_staff
-) -> None:
+async def test_only_front_desk_can_invite(client: AsyncClient, admin_headers, make_staff) -> None:
     member = await _member(client, admin_headers, email="guarded@example.com")
     trainer = await make_staff(Role.TRAINER)
 
@@ -122,9 +112,7 @@ async def test_only_front_desk_can_invite(
     assert response.status_code == 403
 
 
-async def test_member_role_cannot_be_created_as_staff(
-    client: AsyncClient, admin_headers
-) -> None:
+async def test_member_role_cannot_be_created_as_staff(client: AsyncClient, admin_headers) -> None:
     response = await client.post(
         "/api/v1/users",
         headers=admin_headers,

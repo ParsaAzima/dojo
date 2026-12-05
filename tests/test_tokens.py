@@ -22,9 +22,7 @@ async def test_refresh_rotates_the_token(client: AsyncClient, admin) -> None:
     tokens = await _login(client, admin)
     old_refresh = tokens["refresh_token"]
 
-    refreshed = await client.post(
-        "/api/v1/auth/refresh", json={"refresh_token": old_refresh}
-    )
+    refreshed = await client.post("/api/v1/auth/refresh", json={"refresh_token": old_refresh})
     assert refreshed.status_code == 200
     pair = refreshed.json()
     assert pair["refresh_token"] != old_refresh
@@ -41,31 +39,21 @@ async def test_reusing_a_rotated_refresh_token_revokes_the_family(
     tokens = await _login(client, admin)
     old_refresh = tokens["refresh_token"]
 
-    rotated = await client.post(
-        "/api/v1/auth/refresh", json={"refresh_token": old_refresh}
-    )
+    rotated = await client.post("/api/v1/auth/refresh", json={"refresh_token": old_refresh})
     assert rotated.status_code == 200
     new_refresh = rotated.json()["refresh_token"]
 
-    reuse = await client.post(
-        "/api/v1/auth/refresh", json={"refresh_token": old_refresh}
-    )
+    reuse = await client.post("/api/v1/auth/refresh", json={"refresh_token": old_refresh})
     assert reuse.status_code == 401
     assert "already been used" in reuse.json()["detail"]
 
     # The reused token's family is revoked, so the rotated token cannot be used.
-    after_reuse = await client.post(
-        "/api/v1/auth/refresh", json={"refresh_token": new_refresh}
-    )
+    after_reuse = await client.post("/api/v1/auth/refresh", json={"refresh_token": new_refresh})
     assert after_reuse.status_code == 401
 
 
-async def test_refresh_rejects_invalid_and_wrong_type_tokens(
-    client: AsyncClient, admin
-) -> None:
-    invalid = await client.post(
-        "/api/v1/auth/refresh", json={"refresh_token": "not-a-real-token"}
-    )
+async def test_refresh_rejects_invalid_and_wrong_type_tokens(client: AsyncClient, admin) -> None:
+    invalid = await client.post("/api/v1/auth/refresh", json={"refresh_token": "not-a-real-token"})
     assert invalid.status_code == 401
 
     tokens = await _login(client, admin)
@@ -75,9 +63,7 @@ async def test_refresh_rejects_invalid_and_wrong_type_tokens(
     assert access_as_refresh.status_code == 401
 
 
-async def test_refresh_rejected_for_deactivated_user(
-    client: AsyncClient, admin_headers
-) -> None:
+async def test_refresh_rejected_for_deactivated_user(client: AsyncClient, admin_headers) -> None:
     created = await client.post(
         "/api/v1/users",
         headers=admin_headers,

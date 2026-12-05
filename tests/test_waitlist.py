@@ -72,9 +72,7 @@ async def test_waitlist_only_when_the_class_is_full(
     )
     assert duplicate.status_code == 409
 
-    listed = await client.get(
-        f"/api/v1/classes/{session['id']}/waitlist", headers=admin_headers
-    )
+    listed = await client.get(f"/api/v1/classes/{session['id']}/waitlist", headers=admin_headers)
     assert [item["id"] for item in listed.json()] == [joined.json()["id"]]
 
 
@@ -101,9 +99,7 @@ async def test_cancelling_a_booking_promotes_the_waitlist(
     )
     assert cancelled.status_code == 200
 
-    entries = await client.get(
-        f"/api/v1/classes/{session['id']}/waitlist", headers=admin_headers
-    )
+    entries = await client.get(f"/api/v1/classes/{session['id']}/waitlist", headers=admin_headers)
     entry = entries.json()[0]
     assert entry["status"] == "promoted"
     assert entry["promoted_at"] is not None
@@ -143,9 +139,7 @@ async def test_capacity_increase_promotes_the_waitlist(
     assert grown.status_code == 200
     assert grown.json()["booked_count"] == 2
 
-    entries = await client.get(
-        f"/api/v1/classes/{session['id']}/waitlist", headers=admin_headers
-    )
+    entries = await client.get(f"/api/v1/classes/{session['id']}/waitlist", headers=admin_headers)
     assert entries.json()[0]["status"] == "promoted"
 
 
@@ -169,15 +163,11 @@ async def test_cancelled_class_drops_the_waitlist(
 
     await client.delete(f"/api/v1/classes/{session['id']}", headers=admin_headers)
 
-    entries = await client.get(
-        f"/api/v1/classes/{session['id']}/waitlist", headers=admin_headers
-    )
+    entries = await client.get(f"/api/v1/classes/{session['id']}/waitlist", headers=admin_headers)
     assert entries.json()[0]["status"] == "cancelled"
 
 
-async def test_member_self_service_waitlist(
-    client: AsyncClient, admin_headers, plan: dict
-) -> None:
+async def test_member_self_service_waitlist(client: AsyncClient, admin_headers, plan: dict) -> None:
     holder = await client.post(
         "/api/v1/members",
         headers=admin_headers,
@@ -232,9 +222,7 @@ async def test_member_self_service_waitlist(
     mine = await client.get("/api/v1/me/waitlist", headers=member_headers)
     assert mine.json()["total"] == 1
 
-    left = await client.delete(
-        f"/api/v1/me/waitlist/{joined.json()['id']}", headers=member_headers
-    )
+    left = await client.delete(f"/api/v1/me/waitlist/{joined.json()['id']}", headers=member_headers)
     assert left.status_code == 200
     assert left.json()["status"] == "cancelled"
 

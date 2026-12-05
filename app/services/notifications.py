@@ -108,9 +108,7 @@ async def enqueue(
     return notification
 
 
-async def enqueue_membership_reminders(
-    db: AsyncSession, today: date | None = None
-) -> int:
+async def enqueue_membership_reminders(db: AsyncSession, today: date | None = None) -> int:
     """Queue one reminder per active membership for each configured window."""
     if not settings.notifications_enabled:
         return 0
@@ -304,9 +302,7 @@ async def deliver_pending(
     return report
 
 
-async def retry_notification(
-    db: AsyncSession, notification: Notification
-) -> Notification:
+async def retry_notification(db: AsyncSession, notification: Notification) -> Notification:
     """Put a failed or stuck notification back in the queue."""
     notification.status = NotificationStatus.PENDING
     notification.attempts = 0

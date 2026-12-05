@@ -28,9 +28,7 @@ def _put_s3(key: str, data: bytes, content_type: str) -> str:
     try:
         import boto3
     except ImportError as exc:  # optional extra
-        raise StorageError(
-            "The S3 storage backend requires the optional 'boto3' package"
-        ) from exc
+        raise StorageError("The S3 storage backend requires the optional 'boto3' package") from exc
 
     if not settings.s3_bucket:
         raise StorageError("No S3 bucket is configured")
@@ -42,9 +40,7 @@ def _put_s3(key: str, data: bytes, content_type: str) -> str:
         aws_access_key_id=settings.s3_access_key_id,
         aws_secret_access_key=settings.s3_secret_access_key,
     )
-    client.put_object(
-        Bucket=settings.s3_bucket, Key=key, Body=data, ContentType=content_type
-    )
+    client.put_object(Bucket=settings.s3_bucket, Key=key, Body=data, ContentType=content_type)
 
     if settings.s3_public_base_url:
         base = settings.s3_public_base_url.rstrip("/")
@@ -62,9 +58,7 @@ async def store_image(key_prefix: str, data: bytes, content_type: str | None) ->
     if content_type not in ALLOWED_IMAGE_TYPES:
         raise StorageError("Only JPEG, PNG or WebP images are supported")
     if len(data) > settings.photo_max_bytes:
-        raise StorageError(
-            f"Images must be {settings.photo_max_bytes // 1000} KB or smaller"
-        )
+        raise StorageError(f"Images must be {settings.photo_max_bytes // 1000} KB or smaller")
 
     key = f"{key_prefix}/{uuid.uuid4().hex}{ALLOWED_IMAGE_TYPES[content_type]}"
     if settings.storage_backend == "local":

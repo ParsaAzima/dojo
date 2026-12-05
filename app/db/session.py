@@ -1,11 +1,12 @@
 from collections.abc import AsyncIterator
+from typing import Any
 
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.config import settings
 
-engine_options: dict = {
+engine_options: dict[str, Any] = {
     "echo": settings.sql_echo,
     "pool_pre_ping": True,
 }
@@ -22,7 +23,7 @@ engine = create_async_engine(settings.database_url, **engine_options)
 
 
 @event.listens_for(engine.sync_engine, "connect")
-def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
+def _enable_sqlite_foreign_keys(dbapi_connection: Any, _connection_record: Any) -> None:
     """SQLite ignores foreign keys unless the pragma is enabled per connection."""
     if settings.database_url.startswith("sqlite"):
         cursor = dbapi_connection.cursor()

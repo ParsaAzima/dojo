@@ -41,9 +41,7 @@ FrontDesk = Annotated[User, Depends(require_roles(Role.ADMIN, Role.RECEPTIONIST)
 Staff = Annotated[User, Depends(require_roles(Role.ADMIN, Role.RECEPTIONIST, Role.TRAINER))]
 
 
-async def _get_member_or_404(
-    db: AsyncSession, member_id: int, user: User | None = None
-) -> Member:
+async def _get_member_or_404(db: AsyncSession, member_id: int, user: User | None = None) -> Member:
     member = await db.get(Member, member_id)
     # Branch-scoped staff cannot read members from another location.
     if member is None or (user is not None and not can_access_branch(user, member.branch_id)):
@@ -65,16 +63,12 @@ async def _ensure_phone_available(
 
 
 @router.post("", response_model=MemberRead, status_code=status.HTTP_201_CREATED)
-async def register_member(
-    payload: MemberCreate, db: DbSession, current: FrontDesk
-) -> Member:
+async def register_member(payload: MemberCreate, db: DbSession, current: FrontDesk) -> Member:
     await _ensure_phone_available(db, payload.phone.strip())
     try:
         branch_id = await resolve_branch_id(db, current, payload.branch_id)
     except BranchError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     payload = payload.model_copy(update={"branch_id": branch_id})
     return await create_member(db, payload)
 
@@ -149,9 +143,7 @@ async def invite_member(
     try:
         user = await prepare_member_account(db, member)
     except AccountError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
 
     token, expires_at = await issue_token(
         db, user, TokenPurpose.INVITE, settings.invite_expire_hours
@@ -200,13 +192,9 @@ async def upload_member_photo(
 ) -> Member:
     member = await _get_member_or_404(db, member_id, current)
     try:
-        photo_url = await store_image(
-            f"members/{member.id}", await file.read(), file.content_type
-        )
+        photo_url = await store_image(f"members/{member.id}", await file.read(), file.content_type)
     except StorageError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
     member.photo_url = photo_url
     await db.commit()
@@ -227,9 +215,7 @@ async def upload_member_photo(
     response_model=MemberRead,
     summary="Remove the member photo",
 )
-async def delete_member_photo(
-    member_id: int, db: DbSession, current: FrontDesk
-) -> Member:
+async def delete_member_photo(member_id: int, db: DbSession, current: FrontDesk) -> Member:
     member = await _get_member_or_404(db, member_id, current)
     member.photo_url = None
     await db.commit()
@@ -257,9 +243,7 @@ async def patch_member(
         try:
             branch_id = await resolve_branch_id(db, current, payload.branch_id)
         except BranchError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
-            ) from exc
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
         payload = payload.model_copy(update={"branch_id": branch_id})
 
     before_status = member.status

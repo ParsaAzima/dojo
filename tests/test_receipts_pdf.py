@@ -12,9 +12,7 @@ async def _member_with_account(
     assert created.status_code == 201, created.text
     member = created.json()
 
-    invited = await client.post(
-        f"/api/v1/members/{member['id']}/invite", headers=admin_headers
-    )
+    invited = await client.post(f"/api/v1/members/{member['id']}/invite", headers=admin_headers)
     accepted = await client.post(
         "/api/v1/auth/accept-invite",
         json={"token": invited.json()["token"], "password": "member-pass-123"},
@@ -26,9 +24,7 @@ async def _member_with_account(
     }
 
 
-async def _payment(
-    client: AsyncClient, headers: dict, *, member_id: int, amount: str
-) -> dict:
+async def _payment(client: AsyncClient, headers: dict, *, member_id: int, amount: str) -> dict:
     response = await client.post(
         "/api/v1/payments",
         headers=headers,
@@ -58,7 +54,7 @@ async def test_pdf_receipt_for_staff_and_the_owning_member(
     )
     assert staff_copy.status_code == 200
     assert staff_copy.headers["content-type"] == "application/pdf"
-    assert f'receipt-{payment["id"]}.pdf' in staff_copy.headers["content-disposition"]
+    assert f"receipt-{payment['id']}.pdf" in staff_copy.headers["content-disposition"]
     assert staff_copy.content.startswith(b"%PDF-1.4")
     assert staff_copy.content.rstrip().endswith(b"%%EOF")
     assert b"Payment receipt" in staff_copy.content
@@ -79,10 +75,6 @@ async def test_pdf_receipt_for_staff_and_the_owning_member(
     assert denied.status_code == 404
 
 
-async def test_pdf_receipt_404_for_missing_payments(
-    client: AsyncClient, admin_headers
-) -> None:
-    response = await client.get(
-        "/api/v1/payments/9999/receipt.pdf", headers=admin_headers
-    )
+async def test_pdf_receipt_404_for_missing_payments(client: AsyncClient, admin_headers) -> None:
+    response = await client.get("/api/v1/payments/9999/receipt.pdf", headers=admin_headers)
     assert response.status_code == 404

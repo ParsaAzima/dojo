@@ -1,6 +1,7 @@
 """Readiness checks: database connectivity and migration state."""
 
 from pathlib import Path
+from typing import Any
 
 from alembic.config import Config
 from alembic.script import ScriptDirectory
@@ -20,7 +21,7 @@ def head_revision() -> str | None:
     return ScriptDirectory.from_config(config).get_current_head()
 
 
-async def readiness_report(db: AsyncSession) -> dict:
+async def readiness_report(db: AsyncSession) -> dict[str, Any]:
     """Return a health payload; ``status`` is ``ready`` only when fully set up."""
     head = head_revision()
     try:

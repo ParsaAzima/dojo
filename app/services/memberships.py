@@ -29,9 +29,10 @@ async def expire_stale_memberships(db: AsyncSession) -> int:
         )
         .values(status=MembershipStatus.EXPIRED)
     )
-    if result.rowcount:
+    updated = getattr(result, "rowcount", 0) or 0
+    if updated:
         await db.commit()
-    return result.rowcount or 0
+    return updated
 
 
 async def find_overlapping_membership(
@@ -68,9 +69,7 @@ async def get_active_membership(
     return result.scalar_one_or_none()
 
 
-async def get_current_membership(
-    db: AsyncSession, member_id: int
-) -> Membership | None:
+async def get_current_membership(db: AsyncSession, member_id: int) -> Membership | None:
     """The membership to show a member: active first, otherwise a frozen one."""
     active = await get_active_membership(db, member_id)
     if active is not None:
@@ -150,8 +149,7 @@ async def freeze_membership(
     end = start + timedelta(days=days - 1)
     if end > membership.end_date:
         raise MembershipStateError(
-            "The freeze would end after the membership "
-            f"(ends {membership.end_date.isoformat()})"
+            f"The freeze would end after the membership (ends {membership.end_date.isoformat()})"
         )
 
     freeze = MembershipFreeze(

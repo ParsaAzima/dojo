@@ -46,9 +46,7 @@ Staff = Annotated[User, Depends(require_roles(Role.ADMIN, Role.RECEPTIONIST, Rol
 async def _get_membership_or_404(db: AsyncSession, membership_id: int) -> Membership:
     membership = await db.get(Membership, membership_id)
     if membership is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Membership not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Membership not found")
     return membership
 
 
@@ -100,9 +98,7 @@ async def subscribe_member(payload: MembershipCreate, db: DbSession, _: FrontDes
                 db, payload.discount_code, plan_id=plan.id, on_date=start_date
             )
         except DiscountError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
-            ) from exc
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
         price_paid, discount_amount = price_with_discount(discount, plan.price)
 
     return await create_membership(
@@ -177,9 +173,7 @@ async def cancel(
 
 
 @router.get("/{membership_id}/freezes", response_model=list[MembershipFreezeRead])
-async def list_freezes(
-    membership_id: int, db: DbSession, _: Staff
-) -> list[MembershipFreeze]:
+async def list_freezes(membership_id: int, db: DbSession, _: Staff) -> list[MembershipFreeze]:
     membership = await _get_membership_or_404(db, membership_id)
     return list(membership.freezes)
 
@@ -207,9 +201,7 @@ async def freeze(
             start_date=payload.start_date,
         )
     except MembershipStateError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
     await audit_record(
         db,
@@ -231,9 +223,7 @@ async def unfreeze(
     try:
         resumed = await unfreeze_membership(db, membership)
     except MembershipStateError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
     await audit_record(
         db,

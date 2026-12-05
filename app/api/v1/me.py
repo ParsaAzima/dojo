@@ -56,25 +56,21 @@ async def my_profile(db: DbSession, user: MemberUser) -> Member:
 async def my_family(db: DbSession, user: MemberUser) -> Family:
     member = await db.get(Member, user.member_id)
     if member is None or member.family_id is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="No family account"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No family account")
     family = await db.get(Family, member.family_id)
     if family is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="No family account"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No family account")
     return family
 
 
 @router.get("/membership", response_model=MembershipRead, summary="My current membership")
 async def my_membership(db: DbSession, user: MemberUser) -> Membership:
+    member_id = user.member_id
+    assert member_id is not None
     await expire_stale_memberships(db)
-    membership = await get_current_membership(db, user.member_id)
+    membership = await get_current_membership(db, member_id)
     if membership is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="No active membership"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No active membership")
     return membership
 
 
@@ -87,9 +83,7 @@ async def my_checkins(
 ) -> Page[CheckInRead]:
     query = select(CheckIn).where(CheckIn.member_id == user.member_id)
     count_query = (
-        select(func.count())
-        .select_from(CheckIn)
-        .where(CheckIn.member_id == user.member_id)
+        select(func.count()).select_from(CheckIn).where(CheckIn.member_id == user.member_id)
     )
     total, items = await paginate(
         db,
@@ -110,9 +104,7 @@ async def my_payments(
 ) -> Page[PaymentRead]:
     query = select(Payment).where(Payment.member_id == user.member_id)
     count_query = (
-        select(func.count())
-        .select_from(Payment)
-        .where(Payment.member_id == user.member_id)
+        select(func.count()).select_from(Payment).where(Payment.member_id == user.member_id)
     )
     total, items = await paginate(
         db, query.order_by(Payment.id.desc()), count_query, skip=skip, limit=limit
@@ -148,14 +140,10 @@ async def my_notifications(
     response_class=PlainTextResponse,
     summary="Download a payment receipt",
 )
-async def payment_receipt(
-    payment_id: int, db: DbSession, user: MemberUser
-) -> PlainTextResponse:
+async def payment_receipt(payment_id: int, db: DbSession, user: MemberUser) -> PlainTextResponse:
     payment = await db.get(Payment, payment_id)
     if payment is None or payment.member_id != user.member_id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Payment not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Payment not found")
 
     member = await db.get(Member, user.member_id)
     name = f"{member.first_name} {member.last_name}".strip() if member else "Member"
@@ -174,9 +162,7 @@ async def payment_receipt(
     ]
     return PlainTextResponse(
         "\n".join(lines) + "\n",
-        headers={
-            "Content-Disposition": f'attachment; filename="receipt-{payment.id}.txt"'
-        },
+        headers={"Content-Disposition": f'attachment; filename="receipt-{payment.id}.txt"'},
     )
 
 
@@ -185,25 +171,17 @@ async def payment_receipt(
     response_class=Response,
     summary="Download my payment receipt as PDF",
 )
-async def my_payment_receipt_pdf(
-    payment_id: int, db: DbSession, user: MemberUser
-) -> Response:
+async def my_payment_receipt_pdf(payment_id: int, db: DbSession, user: MemberUser) -> Response:
     payment = await db.get(Payment, payment_id)
     if payment is None or payment.member_id != user.member_id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Payment not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Payment not found")
 
     member = await db.get(Member, user.member_id)
-    content = payment_receipt_pdf(
-        club_name=settings.club_name, payment=payment, member=member
-    )
+    content = payment_receipt_pdf(club_name=settings.club_name, payment=payment, member=member)
     return Response(
         content=content,
         media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="receipt-{payment.id}.pdf"'
-        },
+        headers={"Content-Disposition": f'attachment; filename="receipt-{payment.id}.pdf"'},
     )
 
 
@@ -216,9 +194,7 @@ async def my_bookings(
 ) -> Page[BookingRead]:
     query = select(Booking).where(Booking.member_id == user.member_id)
     count_query = (
-        select(func.count())
-        .select_from(Booking)
-        .where(Booking.member_id == user.member_id)
+        select(func.count()).select_from(Booking).where(Booking.member_id == user.member_id)
     )
     total, items = await paginate(
         db, query.order_by(Booking.id.desc()), count_query, skip=skip, limit=limit
@@ -232,11 +208,11 @@ async def my_bookings(
     status_code=status.HTTP_201_CREATED,
     summary="Book a class for myself",
 )
-async def book_class(
-    payload: MemberBookingCreate, db: DbSession, user: MemberUser
-) -> Booking:
+async def book_class(payload: MemberBookingCreate, db: DbSession, user: MemberUser) -> Booking:
+    member_id = user.member_id
+    assert member_id is not None
     await expire_stale_memberships(db)
-    if await get_active_membership(db, user.member_id) is None:
+    if await get_active_membership(db, member_id) is None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="An active membership is required to book classes",
@@ -244,11 +220,9 @@ async def book_class(
 
     session = await db.get(ClassSession, payload.session_id)
     if session is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Class not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Class not found")
 
-    member = await db.get(Member, user.member_id)
+    member = await db.get(Member, member_id)
     if member is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Member profile not found"
@@ -257,13 +231,9 @@ async def book_class(
     try:
         return await book_into_session(db, session, member)
     except BookingNotAllowed as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except BookingConflict as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
 
 
 @router.post(
@@ -271,14 +241,10 @@ async def book_class(
     response_model=BookingRead,
     summary="Cancel one of my bookings",
 )
-async def cancel_my_booking(
-    booking_id: int, db: DbSession, user: MemberUser
-) -> Booking:
+async def cancel_my_booking(booking_id: int, db: DbSession, user: MemberUser) -> Booking:
     booking = await get_booking(db, booking_id)
     if booking is None or booking.member_id != user.member_id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found")
     if booking.status is not BookingStatus.BOOKED:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -315,8 +281,10 @@ async def my_waitlist(
 async def join_class_waitlist(
     payload: MemberBookingCreate, db: DbSession, user: MemberUser
 ) -> WaitlistEntry:
+    member_id = user.member_id
+    assert member_id is not None
     await expire_stale_memberships(db)
-    if await get_active_membership(db, user.member_id) is None:
+    if await get_active_membership(db, member_id) is None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="An active membership is required to join a waitlist",
@@ -324,10 +292,8 @@ async def join_class_waitlist(
 
     session = await db.get(ClassSession, payload.session_id)
     if session is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Class not found"
-        )
-    member = await db.get(Member, user.member_id)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Class not found")
+    member = await db.get(Member, member_id)
     if member is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Member profile not found"
@@ -336,13 +302,9 @@ async def join_class_waitlist(
     try:
         return await join_waitlist(db, session, member)
     except BookingNotAllowed as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except BookingConflict as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
 
 
 @router.delete(
@@ -350,9 +312,7 @@ async def join_class_waitlist(
     response_model=WaitlistRead,
     summary="Leave a class waitlist",
 )
-async def leave_class_waitlist(
-    entry_id: int, db: DbSession, user: MemberUser
-) -> WaitlistEntry:
+async def leave_class_waitlist(entry_id: int, db: DbSession, user: MemberUser) -> WaitlistEntry:
     entry = await db.get(WaitlistEntry, entry_id)
     if entry is None or entry.member_id != user.member_id:
         raise HTTPException(

@@ -40,9 +40,7 @@ async def _ensure_trainer(db: AsyncSession, trainer_id: int | None) -> None:
         return
     trainer = await db.get(User, trainer_id)
     if trainer is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Trainer not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trainer not found")
     if trainer.role not in (Role.TRAINER, Role.ADMIN):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -51,9 +49,7 @@ async def _ensure_trainer(db: AsyncSession, trainer_id: int | None) -> None:
 
 
 @router.post("", response_model=ClassTemplateRead, status_code=status.HTTP_201_CREATED)
-async def create_template(
-    payload: ClassTemplateCreate, db: DbSession, _: Manager
-) -> ClassTemplate:
+async def create_template(payload: ClassTemplateCreate, db: DbSession, _: Manager) -> ClassTemplate:
     """Create a weekly schedule and immediately fill the next few weeks."""
     await _ensure_trainer(db, payload.trainer_id)
     data = payload.model_dump()
@@ -90,9 +86,7 @@ async def list_templates(
 
 
 @router.get("/{template_id}", response_model=ClassTemplateRead)
-async def get_template(
-    template_id: int, db: DbSession, _: Staff
-) -> ClassTemplate:
+async def get_template(template_id: int, db: DbSession, _: Staff) -> ClassTemplate:
     return await _get_template_or_404(db, template_id)
 
 
@@ -139,9 +133,7 @@ async def generate(
 
 
 @router.delete("/{template_id}", response_model=ClassTemplateRead)
-async def deactivate_template(
-    template_id: int, db: DbSession, _: Manager
-) -> ClassTemplate:
+async def deactivate_template(template_id: int, db: DbSession, _: Manager) -> ClassTemplate:
     """Stop future generation; already generated sessions are kept."""
     template = await _get_template_or_404(db, template_id)
     template.is_active = False

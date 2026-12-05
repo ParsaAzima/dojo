@@ -22,9 +22,7 @@ Staff = Annotated[User, Depends(require_roles(Role.ADMIN, Role.RECEPTIONIST, Rol
 async def _get_booking_or_404(db: AsyncSession, booking_id: int) -> Booking:
     booking = await get_booking(db, booking_id)
     if booking is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found")
     return booking
 
 

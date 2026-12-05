@@ -88,9 +88,7 @@ async def create_private_session(
 
     availability = await find_availability(db, trainer.id, starts_at, ends_at)
     if availability is None:
-        raise PrivateSessionError(
-            "The requested time is outside the trainer's available hours"
-        )
+        raise PrivateSessionError("The requested time is outside the trainer's available hours")
 
     overlap = await find_overlapping_session(db, trainer.id, starts_at, ends_at)
     if overlap is not None:

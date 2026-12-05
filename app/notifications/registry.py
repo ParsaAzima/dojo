@@ -50,9 +50,7 @@ def build_email_sender(cfg: Settings = settings) -> NotificationSender:
     raise NotificationConfigError(f"Unknown email backend: {cfg.email_backend}")
 
 
-def build_sender(
-    channel: NotificationChannel, cfg: Settings = settings
-) -> NotificationSender:
+def build_sender(channel: NotificationChannel, cfg: Settings = settings) -> NotificationSender:
     if channel is NotificationChannel.SMS:
         return build_sms_sender(cfg)
     if channel is NotificationChannel.EMAIL:

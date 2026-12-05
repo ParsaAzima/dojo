@@ -27,6 +27,9 @@ dev = [
     "pytest-asyncio>=0.24",
     "httpx>=0.28",
     "ruff>=0.8",
+    "pytest-cov>=7.1.0",
+    "mypy>=2.4.1",
+    "pre-commit>=4.7.0",
 ]
 
 [build-system]
@@ -40,6 +43,27 @@ packages = ["app"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["app"]
+# The sysmon core traces awaited coroutine bodies reliably (ctrace can miss them).
+core = "sysmon"
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+skip_covered = true
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+explicit_package_bases = true
+warn_unused_configs = true
+files = ["app"]
+
+[[tool.mypy.overrides]]
+module = ["boto3", "botocore.*"]
+ignore_missing_imports = true
 
 [tool.ruff]
 line-length = 100

@@ -21,6 +21,6 @@ def init_sentry() -> bool:
         traces_sample_rate=settings.sentry_traces_sample_rate,
         send_default_pii=False,
         integrations=[FastApiIntegration()],
-    )
+    )  # type: ignore[call-arg]
     logger.info("Sentry error and trace reporting enabled")
     return True

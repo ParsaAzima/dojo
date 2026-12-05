@@ -4,9 +4,7 @@ from app.core.config import settings
 
 
 async def _request_reset(client: AsyncClient, email: str) -> dict:
-    response = await client.post(
-        "/api/v1/auth/forgot-password", json={"email": email}
-    )
+    response = await client.post("/api/v1/auth/forgot-password", json={"email": email})
     assert response.status_code == 202, response.text
     return response.json()
 
@@ -41,18 +39,14 @@ async def test_reset_flow_replaces_the_password(client: AsyncClient, admin) -> N
     assert reused.status_code == 400
 
 
-async def test_unknown_email_gets_a_generic_response(
-    client: AsyncClient, admin
-) -> None:
+async def test_unknown_email_gets_a_generic_response(client: AsyncClient, admin) -> None:
     body = await _request_reset(client, "nobody@test.com")
     assert body["reset_token"] is None
     assert body["expires_at"] is None
     assert "if an account exists" in body["detail"].lower()
 
 
-async def test_reset_token_is_hidden_in_production(
-    client: AsyncClient, admin, monkeypatch
-) -> None:
+async def test_reset_token_is_hidden_in_production(client: AsyncClient, admin, monkeypatch) -> None:
     monkeypatch.setattr(settings, "env", "production")
     body = await _request_reset(client, "admin@test.com")
     assert body["reset_token"] is None
@@ -65,9 +59,7 @@ async def test_reset_token_is_hidden_in_production(
     assert response.status_code == 400
 
 
-async def test_reset_signs_out_existing_sessions(
-    client: AsyncClient, admin
-) -> None:
+async def test_reset_signs_out_existing_sessions(client: AsyncClient, admin) -> None:
     login = await client.post(
         "/api/v1/auth/login",
         json={"email": "admin@test.com", "password": "password123"},

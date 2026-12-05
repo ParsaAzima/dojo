@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.core.deps import DbSession, require_roles
 from app.models.discount import DiscountCode
@@ -24,9 +25,7 @@ Staff = Annotated[User, Depends(require_roles(Role.ADMIN, Role.RECEPTIONIST))]
 async def _get_discount_or_404(db: AsyncSession, discount_id: int) -> DiscountCode:
     discount = await db.get(DiscountCode, discount_id)
     if discount is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Discount code not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Discount code not found")
     return discount
 
 
@@ -71,7 +70,7 @@ async def list_discounts(
 ) -> Page[DiscountCodeRead]:
     query = select(DiscountCode)
     count_query = select(func.count()).select_from(DiscountCode)
-    filters = []
+    filters: list[ColumnElement[bool]] = []
     if search:
         filters.append(DiscountCode.code.ilike(f"%{search.strip().upper()}%"))
     if active_only:

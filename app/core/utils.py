@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 
 def utcnow() -> datetime:
@@ -10,7 +10,7 @@ def utcnow() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
 
 
-def utc_today():
+def utc_today() -> date:
     return utcnow().date()
 
 

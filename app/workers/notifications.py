@@ -31,9 +31,7 @@ async def run_forever(
 ) -> None:
     """Poll the pipeline until ``stop`` is set or the task is cancelled."""
     stop = stop or asyncio.Event()
-    interval = (
-        settings.notification_poll_seconds if poll_seconds is None else poll_seconds
-    )
+    interval = settings.notification_poll_seconds if poll_seconds is None else poll_seconds
 
     while not stop.is_set():
         try:

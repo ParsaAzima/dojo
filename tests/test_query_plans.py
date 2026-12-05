@@ -24,8 +24,7 @@ async def test_revenue_range_query_uses_an_index(engine) -> None:
 async def test_member_dashboard_filters_use_indexes(engine) -> None:
     plan = await _plan(
         engine,
-        "SELECT id FROM members "
-        "WHERE status = 'active' AND joined_at >= '2026-01-01'",
+        "SELECT id FROM members WHERE status = 'active' AND joined_at >= '2026-01-01'",
     )
     _assert_uses_index(plan, "ix_members_status", "ix_members_joined_at")
 

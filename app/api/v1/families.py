@@ -34,17 +34,13 @@ Staff = Annotated[User, Depends(require_roles(Role.ADMIN, Role.RECEPTIONIST, Rol
 async def _get_family_or_404(db: AsyncSession, family_id: int) -> Family:
     family = await db.get(Family, family_id)
     if family is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Family not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Family not found")
     return family
 
 
 async def _reload(db: AsyncSession, family_id: int) -> Family:
     result = await db.execute(
-        select(Family)
-        .where(Family.id == family_id)
-        .execution_options(populate_existing=True)
+        select(Family).where(Family.id == family_id).execution_options(populate_existing=True)
     )
     return result.scalar_one()
 
@@ -126,14 +122,10 @@ async def attach_member(
     """Add an active member to the family billing account."""
     family = await _get_family_or_404(db, family_id)
     if not family.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Family is inactive"
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Family is inactive")
     member = await db.get(Member, payload.member_id)
     if member is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Member not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
     if member.status is not MemberStatus.ACTIVE:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -156,9 +148,7 @@ async def attach_member(
 
 
 @router.delete("/{family_id}/members/{member_id}", response_model=FamilyRead)
-async def detach_member(
-    family_id: int, member_id: int, db: DbSession, _: FrontDesk
-) -> Family:
+async def detach_member(family_id: int, member_id: int, db: DbSession, _: FrontDesk) -> Family:
     family = await _get_family_or_404(db, family_id)
     member = await db.get(Member, member_id)
     if member is None or member.family_id != family.id:
@@ -189,9 +179,7 @@ async def family_payments(
     await _get_family_or_404(db, family_id)
     member_ids = await family_member_ids(db, family_id)
     query = select(Payment).where(Payment.member_id.in_(member_ids))
-    count_query = (
-        select(func.count()).select_from(Payment).where(Payment.member_id.in_(member_ids))
-    )
+    count_query = select(func.count()).select_from(Payment).where(Payment.member_id.in_(member_ids))
     total, items = await paginate(
         db, query.order_by(Payment.id.desc()), count_query, skip=skip, limit=limit
     )
@@ -199,9 +187,7 @@ async def family_payments(
 
 
 @router.get("/{family_id}/memberships", response_model=list[MembershipRead])
-async def family_memberships(
-    family_id: int, db: DbSession, _: Staff
-) -> list[Membership]:
+async def family_memberships(family_id: int, db: DbSession, _: Staff) -> list[Membership]:
     """Membership history for every member of the family."""
     await _get_family_or_404(db, family_id)
     member_ids = await family_member_ids(db, family_id)

@@ -37,9 +37,11 @@ def configure_logging(*, level: str = "INFO", json_output: bool = True) -> None:
     middleware emits the structured equivalent with ids and timings.
     """
     handler = logging.StreamHandler(sys.stdout)
-    handler.setFormatter(JsonFormatter() if json_output else logging.Formatter(
-        "%(asctime)s %(levelname)s %(name)s: %(message)s"
-    ))
+    handler.setFormatter(
+        JsonFormatter()
+        if json_output
+        else logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
+    )
 
     root = logging.getLogger()
     root.handlers.clear()

@@ -29,9 +29,7 @@ def _hash_token(token: str) -> str:
 
 
 async def get_member_account(db: AsyncSession, member_id: int) -> User | None:
-    return (
-        await db.execute(select(User).where(User.member_id == member_id))
-    ).scalar_one_or_none()
+    return (await db.execute(select(User).where(User.member_id == member_id))).scalar_one_or_none()
 
 
 async def prepare_member_account(db: AsyncSession, member: Member) -> User:
@@ -90,9 +88,7 @@ async def issue_token(
     return token, expires_at
 
 
-async def consume_token(
-    db: AsyncSession, token: str, purpose: TokenPurpose
-) -> User | None:
+async def consume_token(db: AsyncSession, token: str, purpose: TokenPurpose) -> User | None:
     """Validate a token, mark it used and return its user."""
     if not token:
         return None

@@ -39,7 +39,7 @@ class MemberRead(MemberBase):
     photo_url: str | None = None
     created_at: datetime
 
-    @computed_field
+    @computed_field  # type: ignore[prop-decorator]
     @property
     def full_name(self) -> str:
         return f"{self.first_name} {self.last_name}".strip()

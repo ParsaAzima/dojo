@@ -22,7 +22,7 @@ SQLITE_PREFIX = "sqlite+aiosqlite:///"
 def sqlite_file(database_url: str) -> Path:
     if not database_url.startswith(SQLITE_PREFIX):
         raise ValueError("Not a SQLite database URL")
-    raw = database_url[len(SQLITE_PREFIX):]
+    raw = database_url[len(SQLITE_PREFIX) :]
     if not raw or raw == ":memory:":
         raise ValueError("SQLite URL has no file to back up")
     return Path(raw)
@@ -35,9 +35,7 @@ def sync_postgres_url(database_url: str) -> str:
 
 def backup_sqlite(source: Path, destination: Path) -> Path:
     destination.parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(source)) as src, closing(
-        sqlite3.connect(destination)
-    ) as dst:
+    with closing(sqlite3.connect(source)) as src, closing(sqlite3.connect(destination)) as dst:
         src.backup(dst)
         dst.commit()
     return destination

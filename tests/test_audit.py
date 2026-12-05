@@ -24,9 +24,7 @@ async def _logs(client: AsyncClient, headers: dict, query: str = "") -> list[dic
     return response.json()["items"]
 
 
-async def test_refund_is_audited(
-    client: AsyncClient, admin, admin_headers, member: dict
-) -> None:
+async def test_refund_is_audited(client: AsyncClient, admin, admin_headers, member: dict) -> None:
     payment = await _payment(client, admin_headers, member["id"])
     await client.post(f"/api/v1/payments/{payment['id']}/refund", headers=admin_headers)
 
@@ -83,12 +81,8 @@ async def test_staff_role_and_status_changes_are_audited(
     )
     user_id = created.json()["id"]
 
-    await client.patch(
-        f"/api/v1/users/{user_id}", headers=admin_headers, json={"role": "trainer"}
-    )
-    await client.patch(
-        f"/api/v1/users/{user_id}", headers=admin_headers, json={"is_active": False}
-    )
+    await client.patch(f"/api/v1/users/{user_id}", headers=admin_headers, json={"role": "trainer"})
+    await client.patch(f"/api/v1/users/{user_id}", headers=admin_headers, json={"is_active": False})
 
     role_logs = await _logs(client, admin_headers, "?action=user.role_changed")
     assert role_logs[0]["detail"] == "receptionist -> trainer"
@@ -103,9 +97,7 @@ async def test_staff_role_and_status_changes_are_audited(
 async def test_membership_and_class_cancellation_are_audited(
     client: AsyncClient, admin_headers, membership: dict
 ) -> None:
-    await client.post(
-        f"/api/v1/memberships/{membership['id']}/cancel", headers=admin_headers
-    )
+    await client.post(f"/api/v1/memberships/{membership['id']}/cancel", headers=admin_headers)
 
     future = "2030-01-01T10:00:00"
     session = await client.post(
@@ -118,9 +110,7 @@ async def test_membership_and_class_cancellation_are_audited(
             "capacity": 5,
         },
     )
-    await client.delete(
-        f"/api/v1/classes/{session.json()['id']}", headers=admin_headers
-    )
+    await client.delete(f"/api/v1/classes/{session.json()['id']}", headers=admin_headers)
 
     membership_logs = await _logs(client, admin_headers, "?action=membership.cancel")
     assert membership_logs[0]["entity_id"] == str(membership["id"])
@@ -157,9 +147,7 @@ async def test_audit_log_filters_and_pagination(
     by_actor = await _logs(client, admin_headers, f"?actor_id={admin.id}")
     assert len(by_actor) == 3
 
-    by_entity = await _logs(
-        client, admin_headers, f"?entity_type=member&entity_id={member['id']}"
-    )
+    by_entity = await _logs(client, admin_headers, f"?entity_type=member&entity_id={member['id']}")
     assert len(by_entity) == 1
 
     none = await _logs(client, admin_headers, "?action=does.not.exist")
@@ -170,9 +158,5 @@ async def test_audit_logs_are_admin_only(client: AsyncClient, make_staff) -> Non
     trainer = await make_staff(Role.TRAINER)
     receptionist = await make_staff(Role.RECEPTIONIST)
 
-    assert (
-        await client.get("/api/v1/audit-logs", headers=trainer)
-    ).status_code == 403
-    assert (
-        await client.get("/api/v1/audit-logs", headers=receptionist)
-    ).status_code == 403
+    assert (await client.get("/api/v1/audit-logs", headers=trainer)).status_code == 403
+    assert (await client.get("/api/v1/audit-logs", headers=receptionist)).status_code == 403

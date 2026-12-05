@@ -4,14 +4,10 @@ from app.core.config import settings
 
 
 async def _login(client: AsyncClient, email: str, password: str):
-    return await client.post(
-        "/api/v1/auth/login", json={"email": email, "password": password}
-    )
+    return await client.post("/api/v1/auth/login", json={"email": email, "password": password})
 
 
-async def test_failed_attempts_lock_the_account(
-    client: AsyncClient, admin, monkeypatch
-) -> None:
+async def test_failed_attempts_lock_the_account(client: AsyncClient, admin, monkeypatch) -> None:
     monkeypatch.setattr(settings, "login_max_attempts", 3)
 
     for _ in range(3):
@@ -28,23 +24,17 @@ async def test_failed_attempts_lock_the_account(
     assert again.status_code == 429
 
 
-async def test_successful_login_clears_failures(
-    client: AsyncClient, admin, monkeypatch
-) -> None:
+async def test_successful_login_clears_failures(client: AsyncClient, admin, monkeypatch) -> None:
     monkeypatch.setattr(settings, "login_max_attempts", 3)
 
     for _ in range(2):
-        assert (
-            await _login(client, "admin@test.com", "wrong-password")
-        ).status_code == 401
+        assert (await _login(client, "admin@test.com", "wrong-password")).status_code == 401
 
     assert (await _login(client, "admin@test.com", "password123")).status_code == 200
 
     # Counter was reset, so another two failures do not lock the account.
     for _ in range(2):
-        assert (
-            await _login(client, "admin@test.com", "wrong-password")
-        ).status_code == 401
+        assert (await _login(client, "admin@test.com", "wrong-password")).status_code == 401
     assert (await _login(client, "admin@test.com", "password123")).status_code == 200
 
 

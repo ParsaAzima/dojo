@@ -45,9 +45,7 @@ class ClassSession(TimestampMixin, Base):
 
     __tablename__ = "class_sessions"
     __table_args__ = (
-        UniqueConstraint(
-            "template_id", "starts_at", name="uq_class_sessions_template_starts"
-        ),
+        UniqueConstraint("template_id", "starts_at", name="uq_class_sessions_template_starts"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -114,9 +112,7 @@ class WaitlistEntry(TimestampMixin, Base):
 
     __tablename__ = "waitlist_entries"
     __table_args__ = (
-        UniqueConstraint(
-            "session_id", "member_id", name="uq_waitlist_entries_session_member"
-        ),
+        UniqueConstraint("session_id", "member_id", name="uq_waitlist_entries_session_member"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

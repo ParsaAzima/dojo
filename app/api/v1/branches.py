@@ -21,9 +21,7 @@ Staff = Annotated[User, Depends(require_roles(Role.ADMIN, Role.RECEPTIONIST, Rol
 async def _get_branch_or_404(db: AsyncSession, branch_id: int) -> Branch:
     branch = await db.get(Branch, branch_id)
     if branch is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Branch not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Branch not found")
     return branch
 
 

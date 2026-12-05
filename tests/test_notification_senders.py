@@ -20,9 +20,7 @@ from app.notifications.sms import (
 
 
 def _sms(body: str = "hello") -> OutgoingMessage:
-    return OutgoingMessage(
-        channel=NotificationChannel.SMS, recipient="09120000000", body=body
-    )
+    return OutgoingMessage(channel=NotificationChannel.SMS, recipient="09120000000", body=body)
 
 
 def _email() -> OutgoingMessage:
@@ -96,9 +94,7 @@ async def test_kavenegar_sends_and_parses_the_message_id() -> None:
             },
         )
 
-    sender = KavenegarSmsSender(
-        "test-key", sender="1000", transport=httpx.MockTransport(handler)
-    )
+    sender = KavenegarSmsSender("test-key", sender="1000", transport=httpx.MockTransport(handler))
     result = await sender.send(_sms("سلام"))
 
     assert result.provider_message_id == "987654"

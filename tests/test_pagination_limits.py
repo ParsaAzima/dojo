@@ -6,9 +6,7 @@ from app.models.member import Member
 from app.services.pagination import paginate
 
 
-async def test_list_endpoints_reject_oversized_limits(
-    client: AsyncClient, admin_headers
-) -> None:
+async def test_list_endpoints_reject_oversized_limits(client: AsyncClient, admin_headers) -> None:
     for path in (
         "/api/v1/members",
         "/api/v1/payments",
@@ -20,9 +18,7 @@ async def test_list_endpoints_reject_oversized_limits(
         assert response.status_code == 422, path
 
 
-async def test_paginate_clamps_the_limit_as_a_last_resort(
-    session_factory, monkeypatch
-) -> None:
+async def test_paginate_clamps_the_limit_as_a_last_resort(session_factory, monkeypatch) -> None:
     monkeypatch.setattr(settings, "max_page_size", 2)
 
     async with session_factory() as session:

@@ -35,14 +35,8 @@ class Notification(TimestampMixin, Base):
     )
     attempts: Mapped[int] = mapped_column(default=0, server_default="0", nullable=False)
     last_error: Mapped[str | None] = mapped_column(String(500), nullable=True)
-    scheduled_at: Mapped[datetime] = mapped_column(
-        DateTime, nullable=False, index=True
-    )
+    scheduled_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
-    provider_message_id: Mapped[str | None] = mapped_column(
-        String(120), nullable=True
-    )
+    provider_message_id: Mapped[str | None] = mapped_column(String(120), nullable=True)
     # Unique when set, which makes reminder generation idempotent.
-    dedupe_key: Mapped[str | None] = mapped_column(
-        String(120), unique=True, nullable=True
-    )
+    dedupe_key: Mapped[str | None] = mapped_column(String(120), unique=True, nullable=True)

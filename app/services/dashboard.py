@@ -1,5 +1,6 @@
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,7 +25,7 @@ from app.schemas.dashboard import (
 from app.services.memberships import expire_stale_memberships
 
 
-async def _count(db: AsyncSession, query) -> int:
+async def _count(db: AsyncSession, query: Any) -> int:
     return (await db.execute(select(func.count()).select_from(query.subquery()))).scalar_one()
 
 
@@ -46,9 +47,7 @@ def _percent_change(current: Decimal | int, previous: Decimal | int) -> float | 
     return round(float((Decimal(current) - Decimal(previous)) / Decimal(previous) * 100), 2)
 
 
-async def _range_stats(
-    db: AsyncSession, date_from: date, date_to: date
-) -> DashboardRange:
+async def _range_stats(db: AsyncSession, date_from: date, date_to: date) -> DashboardRange:
     start = datetime.combine(date_from, time.min)
     end = datetime.combine(date_to + timedelta(days=1), time.min)
     return DashboardRange(
@@ -65,15 +64,11 @@ async def _range_stats(
         ),
         checkins=await _count(
             db,
-            select(CheckIn.id).where(
-                CheckIn.checked_in_at >= start, CheckIn.checked_in_at < end
-            ),
+            select(CheckIn.id).where(CheckIn.checked_in_at >= start, CheckIn.checked_in_at < end),
         ),
         new_members=await _count(
             db,
-            select(Member.id).where(
-                Member.joined_at >= date_from, Member.joined_at <= date_to
-            ),
+            select(Member.id).where(Member.joined_at >= date_from, Member.joined_at <= date_to),
         ),
     )
 
@@ -119,9 +114,7 @@ async def build_summary(
             CheckIn.checked_in_at >= today_start, CheckIn.checked_in_at < tomorrow_start
         ),
     )
-    open_checkins = await _count(
-        db, select(CheckIn.id).where(CheckIn.checked_out_at.is_(None))
-    )
+    open_checkins = await _count(db, select(CheckIn.id).where(CheckIn.checked_out_at.is_(None)))
 
     classes_today = await _count(
         db,
@@ -168,9 +161,7 @@ async def build_summary(
         period=DashboardComparison(
             current=current_range,
             previous=previous_range,
-            revenue_change_percent=_percent_change(
-                current_range.revenue, previous_range.revenue
-            ),
+            revenue_change_percent=_percent_change(current_range.revenue, previous_range.revenue),
             checkins_change_percent=_percent_change(
                 current_range.checkins, previous_range.checkins
             ),

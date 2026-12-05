@@ -9,9 +9,7 @@ async def _login(client: AsyncClient, password: str) -> dict:
     return response
 
 
-async def test_change_password_signs_out_every_session(
-    client: AsyncClient, admin
-) -> None:
+async def test_change_password_signs_out_every_session(client: AsyncClient, admin) -> None:
     tokens = (await _login(client, "password123")).json()
     headers = {"Authorization": f"Bearer {tokens['access_token']}"}
 

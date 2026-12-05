@@ -59,9 +59,7 @@ async def test_create_class_and_validation(client: AsyncClient, admin_headers) -
     assert invalid.status_code == 422
 
 
-async def test_booking_flow(
-    client: AsyncClient, admin_headers, member: dict
-) -> None:
+async def test_booking_flow(client: AsyncClient, admin_headers, member: dict) -> None:
     session = await _create_class(client, admin_headers)
 
     booked = await client.post(
@@ -85,9 +83,7 @@ async def test_booking_flow(
     assert detail.json()["booked_count"] == 1
     assert detail.json()["available_spots"] == 9
 
-    attended = await client.post(
-        f"/api/v1/bookings/{booking['id']}/attend", headers=admin_headers
-    )
+    attended = await client.post(f"/api/v1/bookings/{booking['id']}/attend", headers=admin_headers)
     assert attended.status_code == 200
     assert attended.json()["status"] == "attended"
 
@@ -97,9 +93,7 @@ async def test_booking_flow(
     assert cannot_cancel.status_code == 400
 
 
-async def test_capacity_and_rebooking(
-    client: AsyncClient, admin_headers, member: dict
-) -> None:
+async def test_capacity_and_rebooking(client: AsyncClient, admin_headers, member: dict) -> None:
     session = await _create_class(client, admin_headers, capacity=1)
     second = await _create_member(client, admin_headers, "09120000002")
 
@@ -140,15 +134,11 @@ async def test_class_cancellation_releases_bookings(
         json={"member_id": member["id"]},
     )
 
-    cancelled = await client.delete(
-        f"/api/v1/classes/{session['id']}", headers=admin_headers
-    )
+    cancelled = await client.delete(f"/api/v1/classes/{session['id']}", headers=admin_headers)
     assert cancelled.status_code == 200
     assert cancelled.json()["is_cancelled"] is True
 
-    bookings = await client.get(
-        f"/api/v1/classes/{session['id']}/bookings", headers=admin_headers
-    )
+    bookings = await client.get(f"/api/v1/classes/{session['id']}/bookings", headers=admin_headers)
     statuses = {item["status"] for item in bookings.json()}
     assert statuses == {"cancelled"}
 
@@ -160,9 +150,7 @@ async def test_class_cancellation_releases_bookings(
     assert cannot_book.status_code == 400
 
 
-async def test_cannot_book_started_class(
-    client: AsyncClient, admin_headers, member: dict
-) -> None:
+async def test_cannot_book_started_class(client: AsyncClient, admin_headers, member: dict) -> None:
     session = await _create_class(client, admin_headers, starts_at=_future(hours=-2))
     response = await client.post(
         f"/api/v1/classes/{session['id']}/bookings",
@@ -196,9 +184,7 @@ async def test_capacity_cannot_drop_below_bookings(
     assert allowed.status_code == 200
 
 
-async def test_bookings_listing_filters(
-    client: AsyncClient, admin_headers, member: dict
-) -> None:
+async def test_bookings_listing_filters(client: AsyncClient, admin_headers, member: dict) -> None:
     session = await _create_class(client, admin_headers)
     await client.post(
         f"/api/v1/classes/{session['id']}/bookings",

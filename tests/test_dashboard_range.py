@@ -66,11 +66,17 @@ async def test_dashboard_range_compares_with_the_previous_period(
     assert membership.status_code == 201, membership.text
 
     await _payment(
-        client, admin_headers, member_id=member["id"], amount="50.00",
+        client,
+        admin_headers,
+        member_id=member["id"],
+        amount="50.00",
         paid_at=_at(today),
     )
     await _payment(
-        client, admin_headers, member_id=member["id"], amount="20.00",
+        client,
+        admin_headers,
+        member_id=member["id"],
+        amount="20.00",
         paid_at=_at(today - timedelta(days=10)),
     )
     checkin = await client.post(
@@ -79,8 +85,7 @@ async def test_dashboard_range_compares_with_the_previous_period(
     assert checkin.status_code == 201, checkin.text
 
     response = await client.get(
-        "/api/v1/dashboard/summary"
-        f"?date_from={today - timedelta(days=6)}&date_to={today}",
+        f"/api/v1/dashboard/summary?date_from={today - timedelta(days=6)}&date_to={today}",
         headers=admin_headers,
     )
     assert response.status_code == 200, response.text
@@ -93,13 +98,10 @@ async def test_dashboard_range_compares_with_the_previous_period(
     assert period["checkins_change_percent"] is None
 
 
-async def test_dashboard_rejects_inverted_ranges(
-    client: AsyncClient, admin_headers
-) -> None:
+async def test_dashboard_rejects_inverted_ranges(client: AsyncClient, admin_headers) -> None:
     today = utc_today()
     response = await client.get(
-        "/api/v1/dashboard/summary"
-        f"?date_from={today}&date_to={today - timedelta(days=1)}",
+        f"/api/v1/dashboard/summary?date_from={today}&date_to={today - timedelta(days=1)}",
         headers=admin_headers,
     )
     assert response.status_code == 400

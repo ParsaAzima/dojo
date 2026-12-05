@@ -48,9 +48,7 @@ async def test_run_forever_polls_until_stopped(monkeypatch) -> None:
         return PipelineReport()
 
     monkeypatch.setattr(worker, "run_once", fake_run_once)
-    await asyncio.wait_for(
-        worker.run_forever(stop=stop, poll_seconds=0.01), timeout=2
-    )
+    await asyncio.wait_for(worker.run_forever(stop=stop, poll_seconds=0.01), timeout=2)
 
     assert len(cycles) == 2
 
@@ -68,9 +66,7 @@ async def test_run_forever_survives_a_failed_cycle(monkeypatch, caplog) -> None:
 
     monkeypatch.setattr(worker, "run_once", flaky_run_once)
     with caplog.at_level("ERROR", logger=worker.__name__):
-        await asyncio.wait_for(
-            worker.run_forever(stop=stop, poll_seconds=0.01), timeout=2
-        )
+        await asyncio.wait_for(worker.run_forever(stop=stop, poll_seconds=0.01), timeout=2)
 
     assert len(calls) == 2
     assert "Notification pipeline cycle failed" in caplog.text
@@ -89,7 +85,5 @@ async def test_run_forever_exits_immediately_when_already_stopped(
         return PipelineReport()
 
     monkeypatch.setattr(worker, "run_once", fake_run_once)
-    await asyncio.wait_for(
-        worker.run_forever(stop=stop, poll_seconds=0.01), timeout=2
-    )
+    await asyncio.wait_for(worker.run_forever(stop=stop, poll_seconds=0.01), timeout=2)
     assert called is False

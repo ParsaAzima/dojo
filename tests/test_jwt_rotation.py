@@ -33,9 +33,7 @@ def test_new_tokens_use_the_current_key_id() -> None:
 def test_previous_key_verifies_old_tokens(monkeypatch) -> None:
     old_secret = "old-secret-value-that-is-32-bytes-long"
     monkeypatch.setattr(settings, "jwt_previous_keys", {"old-key": old_secret})
-    legacy = jwt.encode(
-        _payload(), old_secret, algorithm=ALGORITHM, headers={"kid": "old-key"}
-    )
+    legacy = jwt.encode(_payload(), old_secret, algorithm=ALGORITHM, headers={"kid": "old-key"})
 
     assert decode_access_token(legacy)["sub"] == "1"
 

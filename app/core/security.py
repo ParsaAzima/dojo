@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import bcrypt
 import jwt
@@ -39,7 +40,7 @@ def _signing_keys() -> dict[str, str]:
     return keys
 
 
-def _encode(payload: dict) -> str:
+def _encode(payload: dict[str, Any]) -> str:
     return jwt.encode(
         payload,
         settings.secret_key,
@@ -53,7 +54,7 @@ def create_access_token(
 ) -> str:
     now = datetime.now(UTC)
     expire_minutes = expires_minutes or settings.access_token_expire_minutes
-    payload = {
+    payload: dict[str, Any] = {
         "sub": subject,
         "type": "access",
         "ver": token_version,
@@ -66,7 +67,7 @@ def create_access_token(
 
 def create_refresh_token(subject: str, jti: str) -> str:
     now = datetime.now(UTC)
-    payload = {
+    payload: dict[str, Any] = {
         "sub": subject,
         "type": "refresh",
         "jti": jti,
@@ -76,7 +77,7 @@ def create_refresh_token(subject: str, jti: str) -> str:
     return _encode(payload)
 
 
-def decode_token(token: str, expected_type: str = "access") -> dict:
+def decode_token(token: str, expected_type: str = "access") -> dict[str, Any]:
     try:
         header = jwt.get_unverified_header(token)
         key = _signing_keys().get(header.get("kid", ""))
@@ -91,5 +92,5 @@ def decode_token(token: str, expected_type: str = "access") -> dict:
     return payload
 
 
-def decode_access_token(token: str) -> dict:
+def decode_access_token(token: str) -> dict[str, Any]:
     return decode_token(token, expected_type="access")

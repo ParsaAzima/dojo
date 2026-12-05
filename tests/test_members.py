@@ -52,9 +52,7 @@ async def test_update_and_deactivate_member(
     assert patched.json()["notes"] == "Prefers evening classes"
     assert patched.json()["full_name"] == "Updated Member"
 
-    deleted = await client.delete(
-        f"/api/v1/members/{member['id']}", headers=admin_headers
-    )
+    deleted = await client.delete(f"/api/v1/members/{member['id']}", headers=admin_headers)
     assert deleted.status_code == 200
     assert deleted.json()["status"] == "inactive"
 

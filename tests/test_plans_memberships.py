@@ -30,9 +30,7 @@ async def test_plan_management(client: AsyncClient, admin_headers, plan: dict) -
     assert patched.status_code == 200
     assert patched.json()["price"] == "60.00"
 
-    deactivated = await client.delete(
-        f"/api/v1/plans/{plan['id']}", headers=admin_headers
-    )
+    deactivated = await client.delete(f"/api/v1/plans/{plan['id']}", headers=admin_headers)
     assert deactivated.status_code == 200
     assert deactivated.json()["is_active"] is False
 
@@ -147,9 +145,7 @@ async def test_cannot_sell_to_inactive_member(
     assert response.status_code == 400
 
 
-async def test_membership_not_found(
-    client: AsyncClient, admin_headers, membership: dict
-) -> None:
+async def test_membership_not_found(client: AsyncClient, admin_headers, membership: dict) -> None:
     assert (await client.get("/api/v1/memberships/9999", headers=admin_headers)).status_code == 404
     assert (
         await client.post("/api/v1/memberships/9999/cancel", headers=admin_headers)

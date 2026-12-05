@@ -8,9 +8,7 @@ class DiscountCodeCreate(BaseModel):
     code: str = Field(min_length=3, max_length=40)
     description: str | None = Field(default=None, max_length=2000)
     percent_off: int | None = Field(default=None, ge=1, le=100)
-    amount_off: Decimal | None = Field(
-        default=None, gt=0, max_digits=10, decimal_places=2
-    )
+    amount_off: Decimal | None = Field(default=None, gt=0, max_digits=10, decimal_places=2)
     plan_id: int | None = Field(default=None, gt=0)
     valid_from: date | None = None
     valid_until: date | None = None

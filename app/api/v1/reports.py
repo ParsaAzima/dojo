@@ -78,9 +78,7 @@ async def attendance_members(
     date_to: Annotated[date | None, Query()] = None,
 ) -> AttendanceMemberReport:
     from_date, to_date = _window(date_from, date_to)
-    return await report_service.attendance_by_member(
-        db, date_from=from_date, date_to=to_date
-    )
+    return await report_service.attendance_by_member(db, date_from=from_date, date_to=to_date)
 
 
 @router.get(
@@ -95,9 +93,7 @@ async def attendance_classes(
     date_to: Annotated[date | None, Query()] = None,
 ) -> AttendanceClassReport:
     from_date, to_date = _window(date_from, date_to)
-    return await report_service.attendance_by_class(
-        db, date_from=from_date, date_to=to_date
-    )
+    return await report_service.attendance_by_class(db, date_from=from_date, date_to=to_date)
 
 
 @router.get(
@@ -112,9 +108,7 @@ async def attendance_trainers(
     date_to: Annotated[date | None, Query()] = None,
 ) -> TrainerAttendanceReport:
     from_date, to_date = _window(date_from, date_to)
-    return await report_service.attendance_by_trainer(
-        db, date_from=from_date, date_to=to_date
-    )
+    return await report_service.attendance_by_trainer(db, date_from=from_date, date_to=to_date)
 
 
 @router.get(
@@ -159,7 +153,7 @@ async def export_csv(
     date_from: Annotated[date | None, Query()] = None,
     date_to: Annotated[date | None, Query()] = None,
     group_by: Annotated[GroupBy, Query()] = "day",
-):
+) -> StreamingResponse:
     if report_name not in CSV_EXPORTS:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

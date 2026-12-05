@@ -31,9 +31,7 @@ async def generate_sessions(
     existing = set(
         (
             await db.execute(
-                select(ClassSession.starts_at).where(
-                    ClassSession.template_id == template.id
-                )
+                select(ClassSession.starts_at).where(ClassSession.template_id == template.id)
             )
         )
         .scalars()
@@ -54,8 +52,7 @@ async def generate_sessions(
                         description=template.description,
                         trainer_id=template.trainer_id,
                         starts_at=starts_at,
-                        ends_at=starts_at
-                        + timedelta(minutes=template.duration_minutes),
+                        ends_at=starts_at + timedelta(minutes=template.duration_minutes),
                         capacity=template.capacity,
                         room=template.room,
                     )

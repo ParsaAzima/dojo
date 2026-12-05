@@ -3,9 +3,7 @@ from httpx import AsyncClient
 from app.core.config import settings
 
 
-async def test_auth_endpoints_are_rate_limited(
-    client: AsyncClient, admin, monkeypatch
-) -> None:
+async def test_auth_endpoints_are_rate_limited(client: AsyncClient, admin, monkeypatch) -> None:
     monkeypatch.setattr(settings, "rate_limit_auth_per_minute", 2)
 
     for _ in range(2):
@@ -50,9 +48,7 @@ async def test_reads_are_not_rate_limited(client: AsyncClient, admin_headers) ->
         assert response.status_code == 200
 
 
-async def test_rate_limiting_can_be_disabled(
-    client: AsyncClient, admin, monkeypatch
-) -> None:
+async def test_rate_limiting_can_be_disabled(client: AsyncClient, admin, monkeypatch) -> None:
     monkeypatch.setattr(settings, "rate_limit_enabled", False)
     monkeypatch.setattr(settings, "login_max_attempts", 100)
 

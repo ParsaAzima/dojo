@@ -19,9 +19,7 @@ async def get_open_checkin(db: AsyncSession, member_id: int) -> CheckIn | None:
 
 async def reload_checkin(db: AsyncSession, checkin_id: int) -> CheckIn:
     result = await db.execute(
-        select(CheckIn)
-        .where(CheckIn.id == checkin_id)
-        .execution_options(populate_existing=True)
+        select(CheckIn).where(CheckIn.id == checkin_id).execution_options(populate_existing=True)
     )
     return result.scalar_one()
 

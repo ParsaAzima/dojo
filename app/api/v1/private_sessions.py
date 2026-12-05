@@ -36,9 +36,7 @@ Staff = Annotated[User, Depends(require_roles(Role.ADMIN, Role.RECEPTIONIST, Rol
 async def _get_trainer_or_404(db: AsyncSession, trainer_id: int) -> User:
     trainer = await db.get(User, trainer_id)
     if trainer is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Trainer not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Trainer not found")
     if trainer.role not in (Role.TRAINER, Role.ADMIN):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -94,9 +92,7 @@ async def add_availability(
     "/{trainer_id}/availability",
     response_model=list[TrainerAvailabilityRead],
 )
-async def list_availability(
-    trainer_id: int, db: DbSession, _: Staff
-) -> list[TrainerAvailability]:
+async def list_availability(trainer_id: int, db: DbSession, _: Staff) -> list[TrainerAvailability]:
     await _get_trainer_or_404(db, trainer_id)
     result = await db.execute(
         select(TrainerAvailability)
@@ -126,9 +122,7 @@ async def remove_availability(
     return slot
 
 
-async def _get_private_session_or_404(
-    db: AsyncSession, session_id: int
-) -> PrivateSession:
+async def _get_private_session_or_404(db: AsyncSession, session_id: int) -> PrivateSession:
     session = await db.get(PrivateSession, session_id)
     if session is None:
         raise HTTPException(
@@ -159,13 +153,9 @@ async def book_private_session(
             price=payload.price,
         )
     except PrivateSessionError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except PrivateSessionConflict as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     return session
 
 
@@ -175,9 +165,7 @@ async def list_private_sessions(
     _: Staff,
     trainer_id: int | None = Query(default=None, gt=0),
     member_id: int | None = Query(default=None, gt=0),
-    session_status: Annotated[
-        PrivateSessionStatus | None, Query(alias="status")
-    ] = None,
+    session_status: Annotated[PrivateSessionStatus | None, Query(alias="status")] = None,
     from_date: Annotated[date | None, Query()] = None,
     to_date: Annotated[date | None, Query()] = None,
     skip: int = Query(default=0, ge=0),
@@ -193,13 +181,10 @@ async def list_private_sessions(
     if session_status is not None:
         filters.append(PrivateSession.status == session_status)
     if from_date is not None:
-        filters.append(
-            PrivateSession.starts_at >= datetime.combine(from_date, time.min)
-        )
+        filters.append(PrivateSession.starts_at >= datetime.combine(from_date, time.min))
     if to_date is not None:
         filters.append(
-            PrivateSession.starts_at
-            < datetime.combine(to_date + timedelta(days=1), time.min)
+            PrivateSession.starts_at < datetime.combine(to_date + timedelta(days=1), time.min)
         )
     if filters:
         query = query.where(*filters)
@@ -216,37 +201,23 @@ async def list_private_sessions(
 
 
 @router.get("/{session_id}", response_model=PrivateSessionRead)
-async def get_private_session(
-    session_id: int, db: DbSession, _: Staff
-) -> PrivateSession:
+async def get_private_session(session_id: int, db: DbSession, _: Staff) -> PrivateSession:
     return await _get_private_session_or_404(db, session_id)
 
 
 @router.post("/{session_id}/cancel", response_model=PrivateSessionRead)
-async def cancel_private_session(
-    session_id: int, db: DbSession, _: Staff
-) -> PrivateSession:
+async def cancel_private_session(session_id: int, db: DbSession, _: Staff) -> PrivateSession:
     session = await _get_private_session_or_404(db, session_id)
     try:
-        return await set_private_session_status(
-            db, session, PrivateSessionStatus.CANCELLED
-        )
+        return await set_private_session_status(db, session, PrivateSessionStatus.CANCELLED)
     except PrivateSessionError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
 @router.post("/{session_id}/complete", response_model=PrivateSessionRead)
-async def complete_private_session(
-    session_id: int, db: DbSession, _: Staff
-) -> PrivateSession:
+async def complete_private_session(session_id: int, db: DbSession, _: Staff) -> PrivateSession:
     session = await _get_private_session_or_404(db, session_id)
     try:
-        return await set_private_session_status(
-            db, session, PrivateSessionStatus.COMPLETED
-        )
+        return await set_private_session_status(db, session, PrivateSessionStatus.COMPLETED)
     except PrivateSessionError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc

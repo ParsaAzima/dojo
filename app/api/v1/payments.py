@@ -28,9 +28,7 @@ AdminUser = Annotated[User, Depends(require_roles(Role.ADMIN))]
 async def _get_payment_or_404(db: AsyncSession, payment_id: int) -> Payment:
     payment = await db.get(Payment, payment_id)
     if payment is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Payment not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Payment not found")
     return payment
 
 
@@ -79,9 +77,7 @@ async def list_payments(
     if from_date is not None:
         filters.append(Payment.created_at >= datetime.combine(from_date, time.min))
     if to_date is not None:
-        filters.append(
-            Payment.created_at < datetime.combine(to_date + timedelta(days=1), time.min)
-        )
+        filters.append(Payment.created_at < datetime.combine(to_date + timedelta(days=1), time.min))
     if filters:
         query = query.where(*filters)
         count_query = count_query.where(*filters)
@@ -106,9 +102,7 @@ async def receipt_pdf(payment_id: int, db: DbSession, _: Finance) -> Response:
     return Response(
         content=content,
         media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="receipt-{payment.id}.pdf"'
-        },
+        headers={"Content-Disposition": f'attachment; filename="receipt-{payment.id}.pdf"'},
     )
 
 
@@ -124,9 +118,7 @@ async def complete_payment(payment_id: int, db: DbSession, _: Finance) -> Paymen
 
 
 @router.post("/{payment_id}/refund", response_model=PaymentRead)
-async def refund(
-    payment_id: int, request: Request, db: DbSession, current: AdminUser
-) -> Payment:
+async def refund(payment_id: int, request: Request, db: DbSession, current: AdminUser) -> Payment:
     payment = await _get_payment_or_404(db, payment_id)
     if payment.status is not PaymentStatus.PAID:
         raise HTTPException(

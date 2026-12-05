@@ -20,14 +20,10 @@ FrontDesk = Annotated[User, Depends(require_roles(Role.ADMIN, Role.RECEPTIONIST)
 AdminUser = Annotated[User, Depends(require_roles(Role.ADMIN))]
 
 
-async def _get_notification_or_404(
-    db: AsyncSession, notification_id: int
-) -> Notification:
+async def _get_notification_or_404(db: AsyncSession, notification_id: int) -> Notification:
     notification = await db.get(Notification, notification_id)
     if notification is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Notification not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Notification not found")
     return notification
 
 
@@ -36,9 +32,7 @@ async def list_notifications(
     db: DbSession,
     _: FrontDesk,
     member_id: int | None = Query(default=None, gt=0),
-    notification_status: Annotated[
-        NotificationStatus | None, Query(alias="status")
-    ] = None,
+    notification_status: Annotated[NotificationStatus | None, Query(alias="status")] = None,
     channel: Annotated[NotificationChannel | None, Query()] = None,
     template: str | None = Query(default=None),
     skip: int = Query(default=0, ge=0),
@@ -98,9 +92,7 @@ async def run_notifications(
 
 
 @router.get("/{notification_id}", response_model=NotificationRead)
-async def get_notification(
-    notification_id: int, db: DbSession, _: FrontDesk
-) -> Notification:
+async def get_notification(notification_id: int, db: DbSession, _: FrontDesk) -> Notification:
     return await _get_notification_or_404(db, notification_id)
 
 

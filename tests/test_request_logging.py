@@ -17,9 +17,7 @@ async def test_request_ids_are_accepted_and_generated(client: AsyncClient) -> No
     assert int(request_id, 16) >= 0
 
 
-async def test_requests_are_logged_with_request_context(
-    client: AsyncClient, caplog
-) -> None:
+async def test_requests_are_logged_with_request_context(client: AsyncClient, caplog) -> None:
     with caplog.at_level(logging.INFO, logger="app.request"):
         await client.get("/", headers={"X-Request-ID": "ctx-1"})
 

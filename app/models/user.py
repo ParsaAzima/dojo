@@ -27,6 +27,4 @@ class User(TimestampMixin, Base):
         index=True,
         nullable=True,
     )
-    token_version: Mapped[int] = mapped_column(
-        default=0, server_default="0", nullable=False
-    )
+    token_version: Mapped[int] = mapped_column(default=0, server_default="0", nullable=False)

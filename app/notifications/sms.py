@@ -60,9 +60,7 @@ class WebhookSmsSender:
             payload["sender"] = self.sender
 
         try:
-            async with httpx.AsyncClient(
-                timeout=self.timeout, transport=self.transport
-            ) as client:
+            async with httpx.AsyncClient(timeout=self.timeout, transport=self.transport) as client:
                 response = await client.post(self.url, json=payload, headers=headers)
                 response.raise_for_status()
         except httpx.HTTPError as exc:
@@ -106,9 +104,7 @@ class KavenegarSmsSender:
 
         url = f"{self.base_url}/{self.api_key}/sms/send.json"
         try:
-            async with httpx.AsyncClient(
-                timeout=self.timeout, transport=self.transport
-            ) as client:
+            async with httpx.AsyncClient(timeout=self.timeout, transport=self.transport) as client:
                 response = await client.get(url, params=params)
                 response.raise_for_status()
         except httpx.HTTPError as exc:
@@ -121,8 +117,8 @@ class KavenegarSmsSender:
 
         status = (data.get("return") or {}).get("status")
         if status not in (200, "200"):
-            message = (data.get("return") or {}).get("message") or "unknown error"
-            raise NotificationError(f"Kavenegar rejected the message: {message}")
+            error_message = (data.get("return") or {}).get("message") or "unknown error"
+            raise NotificationError(f"Kavenegar rejected the message: {error_message}")
 
         entries = data.get("entries") or []
         message_id = None

@@ -29,9 +29,7 @@ Staff = Annotated[User, Depends(require_roles(Role.ADMIN, Role.RECEPTIONIST, Rol
 async def _get_checkin_or_404(db: AsyncSession, checkin_id: int) -> CheckIn:
     checkin = await db.get(CheckIn, checkin_id)
     if checkin is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Check-in not found"
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Check-in not found")
     return checkin
 
 
@@ -75,9 +73,7 @@ async def check_in(payload: CheckInCreate, db: DbSession, current: FrontDesk) ->
     if member is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
     if member.status is not MemberStatus.ACTIVE:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Member is inactive"
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Member is inactive")
     if not can_access_branch(current, member.branch_id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -93,9 +89,7 @@ async def check_in(payload: CheckInCreate, db: DbSession, current: FrontDesk) ->
     status_code=status.HTTP_201_CREATED,
     summary="Check a member in from a signed QR token",
 )
-async def qr_check_in(
-    payload: CheckInTokenRedeem, db: DbSession, current: FrontDesk
-) -> CheckIn:
+async def qr_check_in(payload: CheckInTokenRedeem, db: DbSession, current: FrontDesk) -> CheckIn:
     """Redeem a short-lived member token at the front desk."""
     try:
         member_id = decode_checkin_token(payload.token)
@@ -112,9 +106,7 @@ async def qr_check_in(
     if member is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
     if member.status is not MemberStatus.ACTIVE:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Member is inactive"
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Member is inactive")
     if not can_access_branch(current, member.branch_id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -150,9 +142,7 @@ async def list_checkins(
         filters.append(CheckIn.checked_out_at.is_(None))
     scoped = scoped_branch_id(current)
     if scoped is not None:
-        filters.append(
-            CheckIn.member_id.in_(select(Member.id).where(Member.branch_id == scoped))
-        )
+        filters.append(CheckIn.member_id.in_(select(Member.id).where(Member.branch_id == scoped)))
     if filters:
         query = query.where(*filters)
         count_query = count_query.where(*filters)

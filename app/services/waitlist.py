@@ -40,9 +40,7 @@ async def get_waitlist_entry(
     return result.scalar_one_or_none()
 
 
-async def join_waitlist(
-    db: AsyncSession, session: ClassSession, member: Member
-) -> WaitlistEntry:
+async def join_waitlist(db: AsyncSession, session: ClassSession, member: Member) -> WaitlistEntry:
     """Queue a member for a class that has no free seats."""
     if session.is_cancelled:
         raise BookingNotAllowed("Class has been cancelled")
@@ -71,9 +69,7 @@ async def join_waitlist(
     return await _reload_entry(db, entry.id)
 
 
-async def cancel_waitlist_entry(
-    db: AsyncSession, entry: WaitlistEntry
-) -> WaitlistEntry:
+async def cancel_waitlist_entry(db: AsyncSession, entry: WaitlistEntry) -> WaitlistEntry:
     entry.status = WaitlistStatus.CANCELLED
     await db.commit()
     return await _reload_entry(db, entry.id)
@@ -89,9 +85,7 @@ async def cancel_waitlist_for_session(db: AsyncSession, session: ClassSession) -
     return cancelled
 
 
-async def _notify_promotion(
-    db: AsyncSession, session: ClassSession, member: Member
-) -> None:
+async def _notify_promotion(db: AsyncSession, session: ClassSession, member: Member) -> None:
     recipient = choose_delivery(member)
     if recipient is None:
         return
@@ -101,9 +95,7 @@ async def _notify_promotion(
         db,
         channel=channel,
         recipient=address,
-        body=templates.waitlist_promoted(
-            settings.club_name, name, session.name, session.starts_at
-        ),
+        body=templates.waitlist_promoted(settings.club_name, name, session.name, session.starts_at),
         subject=templates.waitlist_promoted_subject(settings.club_name, session.name),
         template="waitlist_promotion",
         member_id=member.id,

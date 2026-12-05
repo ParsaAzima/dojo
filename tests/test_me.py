@@ -22,9 +22,7 @@ async def _member_with_account(
     assert created.status_code == 201, created.text
     member = created.json()
 
-    invited = await client.post(
-        f"/api/v1/members/{member['id']}/invite", headers=admin_headers
-    )
+    invited = await client.post(f"/api/v1/members/{member['id']}/invite", headers=admin_headers)
     accepted = await client.post(
         "/api/v1/auth/accept-invite",
         json={"token": invited.json()["token"], "password": "member-pass-123"},
@@ -34,9 +32,7 @@ async def _member_with_account(
     return {"member": member, "headers": headers}
 
 
-async def test_profile_and_membership(
-    client: AsyncClient, admin_headers, plan: dict
-) -> None:
+async def test_profile_and_membership(client: AsyncClient, admin_headers, plan: dict) -> None:
     account = await _member_with_account(client, admin_headers)
     member, headers = account["member"], account["headers"]
 
@@ -60,9 +56,7 @@ async def test_profile_and_membership(
     assert membership.json()["status"] == "active"
 
 
-async def test_my_history_endpoints(
-    client: AsyncClient, admin_headers, plan: dict
-) -> None:
+async def test_my_history_endpoints(client: AsyncClient, admin_headers, plan: dict) -> None:
     account = await _member_with_account(client, admin_headers)
     member, headers = account["member"], account["headers"]
 
@@ -82,9 +76,7 @@ async def test_my_history_endpoints(
             "status": "paid",
         },
     )
-    await client.post(
-        "/api/v1/checkins", headers=admin_headers, json={"member_id": member["id"]}
-    )
+    await client.post("/api/v1/checkins", headers=admin_headers, json={"member_id": member["id"]})
 
     checkins = await client.get("/api/v1/me/checkins", headers=headers)
     assert checkins.status_code == 200
@@ -100,26 +92,18 @@ async def test_my_history_endpoints(
     assert bookings.json()["total"] == 0
 
 
-async def test_members_cannot_use_staff_endpoints(
-    client: AsyncClient, admin_headers
-) -> None:
+async def test_members_cannot_use_staff_endpoints(client: AsyncClient, admin_headers) -> None:
     account = await _member_with_account(client, admin_headers)
     headers = account["headers"]
 
     assert (await client.get("/api/v1/members", headers=headers)).status_code == 403
     assert (await client.get("/api/v1/payments", headers=headers)).status_code == 403
-    assert (
-        await client.get("/api/v1/audit-logs", headers=headers)
-    ).status_code == 403
-    assert (
-        await client.get("/api/v1/dashboard/summary", headers=headers)
-    ).status_code == 403
+    assert (await client.get("/api/v1/audit-logs", headers=headers)).status_code == 403
+    assert (await client.get("/api/v1/dashboard/summary", headers=headers)).status_code == 403
     assert (await client.get("/api/v1/users", headers=headers)).status_code == 403
 
 
-async def test_staff_cannot_use_member_endpoints(
-    client: AsyncClient, admin_headers
-) -> None:
+async def test_staff_cannot_use_member_endpoints(client: AsyncClient, admin_headers) -> None:
     response = await client.get("/api/v1/me/profile", headers=admin_headers)
     assert response.status_code == 403
     assert "member accounts" in response.json()["detail"]
@@ -173,18 +157,14 @@ async def test_member_can_book_and_cancel_a_class(
     assert cancelled.status_code == 200
     assert cancelled.json()["status"] == "cancelled"
 
-    again = await client.post(
-        f"/api/v1/me/bookings/{booked.json()['id']}/cancel", headers=headers
-    )
+    again = await client.post(f"/api/v1/me/bookings/{booked.json()['id']}/cancel", headers=headers)
     assert again.status_code == 400
 
     listing = await client.get("/api/v1/me/bookings", headers=headers)
     assert listing.json()["total"] == 1
 
 
-async def test_booking_requires_an_active_membership(
-    client: AsyncClient, admin_headers
-) -> None:
+async def test_booking_requires_an_active_membership(client: AsyncClient, admin_headers) -> None:
     account = await _member_with_account(client, admin_headers)
     session = await _future_class(client, admin_headers)
 
@@ -197,9 +177,7 @@ async def test_booking_requires_an_active_membership(
     assert "membership" in response.json()["detail"].lower()
 
 
-async def test_cannot_book_a_full_class(
-    client: AsyncClient, admin_headers, plan: dict
-) -> None:
+async def test_cannot_book_a_full_class(client: AsyncClient, admin_headers, plan: dict) -> None:
     first = await _member_with_account(client, admin_headers)
     second = await _member_with_account(
         client, admin_headers, email="second@example.com", phone="09125556666"
@@ -285,7 +263,5 @@ async def test_member_can_download_own_receipt(
     other = await _member_with_account(
         client, admin_headers, email="receipt-other@example.com", phone="09127778888"
     )
-    denied = await client.get(
-        f"/api/v1/me/payments/{payment_id}/receipt", headers=other["headers"]
-    )
+    denied = await client.get(f"/api/v1/me/payments/{payment_id}/receipt", headers=other["headers"])
     assert denied.status_code == 404

@@ -39,9 +39,7 @@ async def build_family_summary(db: AsyncSession, family: Family) -> FamilySummar
                 .select_from(Membership)
                 .where(
                     Membership.member_id.in_(member_ids),
-                    Membership.status.in_(
-                        (MembershipStatus.ACTIVE, MembershipStatus.FROZEN)
-                    ),
+                    Membership.status.in_((MembershipStatus.ACTIVE, MembershipStatus.FROZEN)),
                 )
             )
         ).scalar_one()

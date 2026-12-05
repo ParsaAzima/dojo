@@ -20,22 +20,16 @@ async def get_booking(db: AsyncSession, booking_id: int) -> Booking | None:
     return await db.get(Booking, booking_id)
 
 
-async def get_member_booking(
-    db: AsyncSession, session_id: int, member_id: int
-) -> Booking | None:
+async def get_member_booking(db: AsyncSession, session_id: int, member_id: int) -> Booking | None:
     result = await db.execute(
-        select(Booking).where(
-            Booking.session_id == session_id, Booking.member_id == member_id
-        )
+        select(Booking).where(Booking.session_id == session_id, Booking.member_id == member_id)
     )
     return result.scalar_one_or_none()
 
 
 async def reload_booking(db: AsyncSession, booking_id: int) -> Booking:
     result = await db.execute(
-        select(Booking)
-        .where(Booking.id == booking_id)
-        .execution_options(populate_existing=True)
+        select(Booking).where(Booking.id == booking_id).execution_options(populate_existing=True)
     )
     return result.scalar_one()
 
@@ -56,9 +50,7 @@ async def set_booking_status(
     return await reload_booking(db, booking.id)
 
 
-async def book_into_session(
-    db: AsyncSession, session: ClassSession, member: Member
-) -> Booking:
+async def book_into_session(db: AsyncSession, session: ClassSession, member: Member) -> Booking:
     """Validate the class/member rules and create or revive a booking."""
     if session.is_cancelled:
         raise BookingNotAllowed("Class has been cancelled")

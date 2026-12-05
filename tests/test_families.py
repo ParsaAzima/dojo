@@ -45,9 +45,7 @@ async def test_family_members_and_billing_summary(
     assert duplicate.status_code == 409
 
     other_family = await _family(client, admin_headers, "Other Family")
-    already_attached = await _attach(
-        client, admin_headers, other_family["id"], member["id"]
-    )
+    already_attached = await _attach(client, admin_headers, other_family["id"], member["id"])
     assert already_attached.status_code == 409
 
     await client.post(
@@ -63,18 +61,14 @@ async def test_family_members_and_billing_summary(
         )
         assert payment.status_code == 201, payment.text
 
-    summary = await client.get(
-        f"/api/v1/families/{family['id']}/summary", headers=admin_headers
-    )
+    summary = await client.get(f"/api/v1/families/{family['id']}/summary", headers=admin_headers)
     assert summary.status_code == 200, summary.text
     assert summary.json()["member_count"] == 2
     assert summary.json()["active_member_count"] == 2
     assert summary.json()["active_membership_count"] == 1
     assert summary.json()["total_paid"] == "80.00"
 
-    payments = await client.get(
-        f"/api/v1/families/{family['id']}/payments", headers=admin_headers
-    )
+    payments = await client.get(f"/api/v1/families/{family['id']}/payments", headers=admin_headers)
     assert payments.json()["total"] == 2
 
     memberships = await client.get(
@@ -110,9 +104,7 @@ async def test_member_sees_their_family(
         json={"member_id": member["id"], "plan_id": plan["id"]},
     )
 
-    invited = await client.post(
-        f"/api/v1/members/{member['id']}/invite", headers=admin_headers
-    )
+    invited = await client.post(f"/api/v1/members/{member['id']}/invite", headers=admin_headers)
     accepted = await client.post(
         "/api/v1/auth/accept-invite",
         json={"token": invited.json()["token"], "password": "member-pass-123"},

@@ -21,9 +21,7 @@ class Base(DeclarativeBase):
 class TimestampMixin:
     """Adds ``created_at`` / ``updated_at`` columns to a model."""
 
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=utcnow, nullable=False
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, default=utcnow, onupdate=utcnow, nullable=False
     )

@@ -21,9 +21,7 @@ async def test_freeze_extends_the_end_date(
     assert freeze["used_days"] == 7
     assert freeze["cancelled_on"] is None
 
-    detail = await client.get(
-        f"/api/v1/memberships/{membership['id']}", headers=admin_headers
-    )
+    detail = await client.get(f"/api/v1/memberships/{membership['id']}", headers=admin_headers)
     assert detail.json()["status"] == "frozen"
     assert date.fromisoformat(detail.json()["end_date"]) == original_end + timedelta(days=7)
     assert len(detail.json()["freezes"]) == 1
@@ -105,9 +103,7 @@ async def test_unfreeze_restores_unused_days(
     )
     assert freeze_again.status_code == 201
 
-    detail = await client.get(
-        f"/api/v1/memberships/{membership['id']}", headers=admin_headers
-    )
+    detail = await client.get(f"/api/v1/memberships/{membership['id']}", headers=admin_headers)
     assert detail.json()["status"] == "frozen"
     assert len(detail.json()["freezes"]) == 2
 
@@ -135,9 +131,7 @@ async def test_frozen_membership_blocks_self_service_booking(
     )
     assert membership.status_code == 201
 
-    invited = await client.post(
-        f"/api/v1/members/{member['id']}/invite", headers=admin_headers
-    )
+    invited = await client.post(f"/api/v1/members/{member['id']}/invite", headers=admin_headers)
     accepted = await client.post(
         "/api/v1/auth/accept-invite",
         json={"token": invited.json()["token"], "password": "member-pass-123"},

@@ -5,9 +5,7 @@ from httpx import AsyncClient
 
 async def _create_code(client: AsyncClient, headers: dict, **overrides) -> dict:
     payload = {"code": "SUMMER20", "percent_off": 20, **overrides}
-    response = await client.post(
-        "/api/v1/discounts", headers=headers, json=payload
-    )
+    response = await client.post("/api/v1/discounts", headers=headers, json=payload)
     assert response.status_code == 201, response.text
     return response.json()
 
@@ -48,9 +46,7 @@ async def test_percentage_code_is_applied_at_sale(
     assert body["discount_code_id"] == code["id"]
     assert body["discount_code"]["code"] == "SUMMER20"
 
-    refreshed = await client.get(
-        f"/api/v1/discounts/{code['id']}", headers=admin_headers
-    )
+    refreshed = await client.get(f"/api/v1/discounts/{code['id']}", headers=admin_headers)
     assert refreshed.json()["times_used"] == 1
 
     deactivated = await client.patch(
@@ -65,9 +61,7 @@ async def test_percentage_code_is_applied_at_sale(
 async def test_fixed_amount_is_capped_at_the_plan_price(
     client: AsyncClient, admin_headers, member: dict, plan: dict
 ) -> None:
-    await _create_code(
-        client, admin_headers, code="BIG", percent_off=None, amount_off="100.00"
-    )
+    await _create_code(client, admin_headers, code="BIG", percent_off=None, amount_off="100.00")
     sale = await client.post(
         "/api/v1/memberships",
         headers=admin_headers,
