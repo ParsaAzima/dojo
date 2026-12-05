@@ -1,8 +1,10 @@
 """Self-service endpoints available to member accounts."""
 
 from fastapi import APIRouter, HTTPException, Query, status
+from fastapi.responses import PlainTextResponse
 from sqlalchemy import func, select
 
+from app.core.config import settings
 from app.core.deps import DbSession, MemberUser
 from app.models.checkin import CheckIn
 from app.models.enums import BookingStatus
@@ -90,6 +92,43 @@ async def my_payments(
         db, query.order_by(Payment.id.desc()), count_query, skip=skip, limit=limit
     )
     return Page(items=items, total=total, skip=skip, limit=limit)
+
+
+@router.get(
+    "/payments/{payment_id}/receipt",
+    response_class=PlainTextResponse,
+    summary="Download a payment receipt",
+)
+async def payment_receipt(
+    payment_id: int, db: DbSession, user: MemberUser
+) -> PlainTextResponse:
+    payment = await db.get(Payment, payment_id)
+    if payment is None or payment.member_id != user.member_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Payment not found"
+        )
+
+    member = await db.get(Member, user.member_id)
+    name = f"{member.first_name} {member.last_name}".strip() if member else "Member"
+    lines = [
+        f"{settings.club_name} - Payment receipt",
+        "-" * 40,
+        f"Receipt:   #{payment.id}",
+        f"Member:    {name}",
+        f"Amount:    {payment.amount}",
+        f"Method:    {payment.method.value}",
+        f"Status:    {payment.status.value}",
+        f"Created:   {payment.created_at.isoformat(timespec='minutes')}",
+        f"Paid at:   {payment.paid_at.isoformat(timespec='minutes') if payment.paid_at else '-'}",
+        "-" * 40,
+        "Thank you for training with us!",
+    ]
+    return PlainTextResponse(
+        "\n".join(lines) + "\n",
+        headers={
+            "Content-Disposition": f'attachment; filename="receipt-{payment.id}.txt"'
+        },
+    )
 
 
 @router.get("/bookings", response_model=Page[BookingRead], summary="My class bookings")

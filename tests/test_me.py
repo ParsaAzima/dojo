@@ -253,3 +253,39 @@ async def test_cannot_cancel_someone_elses_booking(
         headers=other["headers"],
     )
     assert response.status_code == 404
+
+
+async def test_member_can_download_own_receipt(
+    client: AsyncClient, admin_headers, plan: dict
+) -> None:
+    account = await _member_with_account(client, admin_headers)
+    member = account["member"]
+
+    payment = await client.post(
+        "/api/v1/payments",
+        headers=admin_headers,
+        json={
+            "member_id": member["id"],
+            "amount": "50.00",
+            "method": "cash",
+            "status": "paid",
+        },
+    )
+    payment_id = payment.json()["id"]
+
+    receipt = await client.get(
+        f"/api/v1/me/payments/{payment_id}/receipt", headers=account["headers"]
+    )
+    assert receipt.status_code == 200
+    assert receipt.headers["content-type"].startswith("text/plain")
+    assert f"receipt-{payment_id}.txt" in receipt.headers["content-disposition"]
+    assert "50.00" in receipt.text
+    assert "Self Service" in receipt.text
+
+    other = await _member_with_account(
+        client, admin_headers, email="receipt-other@example.com", phone="09127778888"
+    )
+    denied = await client.get(
+        f"/api/v1/me/payments/{payment_id}/receipt", headers=other["headers"]
+    )
+    assert denied.status_code == 404

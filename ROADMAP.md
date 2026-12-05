@@ -100,8 +100,8 @@ Legend: `[x]` done · `[ ]` todo · priorities: **P0** must-have, **P1** next,
 - [x] **(P1)** `GET /me/profile`, `GET /me/membership`, `GET /me/checkins`, `GET /me/payments`, `GET /me/bookings`
 - [x] **(P1)** Members can book/cancel classes, respecting capacity and membership rules
 - [x] **(P1)** Password reset flow with single-use, expiring email token
-- [ ] **(P2)** Member can view/download their own receipts
-- [ ] **(P2)** RBAC tests proving members cannot read staff or other-member data
+- [x] **(P2)** Member can view/download their own receipts
+- [x] **(P2)** RBAC tests proving members cannot read staff or other-member data
 
 ## Phase 11 — Notifications & retention (v0.3.0)
 
