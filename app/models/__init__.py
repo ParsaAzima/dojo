@@ -11,6 +11,7 @@ from app.models.enums import (
     NotificationStatus,
     PaymentMethod,
     PaymentStatus,
+    PrivateSessionStatus,
     Role,
     TokenPurpose,
     WaitlistStatus,
@@ -27,6 +28,7 @@ from app.models.membership import Membership, MembershipFreeze
 from app.models.notification import Notification
 from app.models.payment import Payment
 from app.models.plan import Plan
+from app.models.private_session import PrivateSession, TrainerAvailability
 from app.models.refresh_token import RefreshToken
 from app.models.user import User
 
@@ -53,9 +55,12 @@ __all__ = [
     "PaymentMethod",
     "PaymentStatus",
     "Plan",
+    "PrivateSession",
+    "PrivateSessionStatus",
     "RefreshToken",
     "Role",
     "TokenPurpose",
+    "TrainerAvailability",
     "User",
     "WaitlistEntry",
     "WaitlistStatus",

@@ -35,6 +35,12 @@ class WaitlistStatus(StrEnum):
     CANCELLED = "cancelled"
 
 
+class PrivateSessionStatus(StrEnum):
+    SCHEDULED = "scheduled"
+    COMPLETED = "completed"
+    CANCELLED = "cancelled"
+
+
 class PaymentMethod(StrEnum):
     CASH = "cash"
     CARD = "card"

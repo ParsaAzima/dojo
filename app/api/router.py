@@ -16,6 +16,7 @@ from app.api.v1 import (
     notifications,
     payments,
     plans,
+    private_sessions,
     reports,
     users,
 )
@@ -30,6 +31,8 @@ api_router.include_router(memberships.router)
 api_router.include_router(discounts.router)
 api_router.include_router(classes.router)
 api_router.include_router(class_templates.router)
+api_router.include_router(private_sessions.router)
+api_router.include_router(private_sessions.trainer_router)
 api_router.include_router(bookings.router)
 api_router.include_router(checkins.router)
 api_router.include_router(payments.router)
