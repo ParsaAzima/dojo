@@ -44,7 +44,24 @@ class MemberUpdate(BaseModel):
 
 
 class MemberRead(MemberBase):
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(
+        from_attributes=True,
+        json_schema_extra={
+            "examples": [
+                {
+                    "id": 1,
+                    "first_name": "Sara",
+                    "last_name": "Ahmadi",
+                    "phone": "09121234567",
+                    "email": "sara@example.com",
+                    "status": "active",
+                    "joined_at": "2026-01-15",
+                    "created_at": "2026-01-15T09:00:00",
+                    "full_name": "Sara Ahmadi",
+                }
+            ]
+        },
+    )
 
     id: int
     status: MemberStatus

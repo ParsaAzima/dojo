@@ -67,7 +67,25 @@ class ClassSessionUpdate(BaseModel):
 
 
 class ClassSessionRead(ClassSessionBase):
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(
+        from_attributes=True,
+        json_schema_extra={
+            "examples": [
+                {
+                    "id": 1,
+                    "name": "BJJ Fundamentals",
+                    "starts_at": "2026-06-01T18:00:00",
+                    "ends_at": "2026-06-01T19:00:00",
+                    "capacity": 12,
+                    "room": "Mat A",
+                    "is_cancelled": False,
+                    "booked_count": 3,
+                    "available_spots": 9,
+                    "created_at": "2026-05-20T10:00:00",
+                }
+            ]
+        },
+    )
 
     id: int
     is_cancelled: bool

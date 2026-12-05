@@ -36,7 +36,22 @@ class PlanUpdate(BaseModel):
 
 
 class PlanRead(PlanBase):
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(
+        from_attributes=True,
+        json_schema_extra={
+            "examples": [
+                {
+                    "id": 1,
+                    "name": "Monthly unlimited",
+                    "duration_days": 30,
+                    "price": "50.00",
+                    "sessions_limit": None,
+                    "is_active": True,
+                    "created_at": "2026-01-01T08:00:00",
+                }
+            ]
+        },
+    )
 
     id: int
     is_active: bool

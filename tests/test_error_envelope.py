@@ -38,3 +38,6 @@ async def test_openapi_includes_request_examples(client: AsyncClient) -> None:
     assert schemas["MembershipCreate"]["examples"][0]["discount_code"] == "SUMMER20"
     assert schemas["ClassSessionCreate"]["examples"][0]["capacity"] == 12
     assert schemas["PaymentCreate"]["examples"][0]["method"] == "cash"
+    assert schemas["MemberRead"]["examples"][0]["full_name"] == "Sara Ahmadi"
+    assert schemas["PlanRead"]["examples"][0]["price"] == "50.00"
+    assert schemas["ClassSessionRead"]["examples"][0]["available_spots"] == 9
