@@ -11,12 +11,14 @@ from app.models.enums import BookingStatus
 from app.models.gym_class import Booking, ClassSession
 from app.models.member import Member
 from app.models.membership import Membership
+from app.models.notification import Notification
 from app.models.payment import Payment
 from app.schemas.booking import BookingRead, MemberBookingCreate
 from app.schemas.checkin import CheckInRead
 from app.schemas.common import Page
 from app.schemas.member import MemberRead
 from app.schemas.membership import MembershipRead
+from app.schemas.notification import MemberNotificationRead
 from app.schemas.payment import PaymentRead
 from app.services.bookings import (
     BookingConflict,
@@ -90,6 +92,29 @@ async def my_payments(
     )
     total, items = await paginate(
         db, query.order_by(Payment.id.desc()), count_query, skip=skip, limit=limit
+    )
+    return Page(items=items, total=total, skip=skip, limit=limit)
+
+
+@router.get(
+    "/notifications",
+    response_model=Page[MemberNotificationRead],
+    summary="My notifications",
+)
+async def my_notifications(
+    db: DbSession,
+    user: MemberUser,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=200),
+) -> Page[MemberNotificationRead]:
+    query = select(Notification).where(Notification.member_id == user.member_id)
+    count_query = (
+        select(func.count())
+        .select_from(Notification)
+        .where(Notification.member_id == user.member_id)
+    )
+    total, items = await paginate(
+        db, query.order_by(Notification.id.desc()), count_query, skip=skip, limit=limit
     )
     return Page(items=items, total=total, skip=skip, limit=limit)
 

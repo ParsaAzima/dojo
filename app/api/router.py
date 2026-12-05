@@ -10,6 +10,7 @@ from app.api.v1 import (
     me,
     members,
     memberships,
+    notifications,
     payments,
     plans,
     users,
@@ -27,4 +28,5 @@ api_router.include_router(checkins.router)
 api_router.include_router(payments.router)
 api_router.include_router(dashboard.router)
 api_router.include_router(me.router)
+api_router.include_router(notifications.router)
 api_router.include_router(audit.router)

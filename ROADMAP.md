@@ -111,7 +111,7 @@ Legend: `[x]` done · `[ ]` todo · priorities: **P0** must-have, **P1** next,
 - [x] **(P1)** Idempotent scheduler (one reminder per membership per window)
 - [x] **(P2)** Pending/failed payment reminders
 - [x] **(P2)** SMS adapter interface (provider-agnostic)
-- [ ] **(P2)** Notification history endpoint + retry/failure visibility
+- [x] **(P2)** Notification history endpoint + retry/failure visibility
 - [x] **(P2)** Welcome message after first check-in
 
 ## Phase 12 — Reporting & exports (v0.4.0)
