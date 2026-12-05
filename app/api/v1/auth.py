@@ -1,27 +1,27 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 
-from app.core.config import settings
 from app.core.deps import ActiveUser, DbSession
-from app.core.security import create_access_token
 from app.models.user import User
-from app.schemas.auth import LoginRequest, Token
+from app.schemas.auth import LoginRequest, RefreshRequest, Token
 from app.schemas.user import UserRead
+from app.services.tokens import TokenPairError, issue_token_pair, rotate_refresh_token
 from app.services.users import authenticate_user
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-def _issue_token(user: User) -> Token:
-    return Token(
-        access_token=create_access_token(str(user.id)),
-        expires_in=settings.access_token_expire_minutes * 60,
-    )
+def _request_meta(request: Request) -> tuple[str | None, str | None]:
+    user_agent = request.headers.get("user-agent")
+    ip_address = request.client.host if request.client else None
+    return user_agent, ip_address
 
 
-async def _login(db: DbSession, email: str, password: str) -> Token:
+async def _login(
+    db: DbSession, email: str, password: str, request: Request
+) -> Token:
     user = await authenticate_user(db, email, password)
     if user is None:
         raise HTTPException(
@@ -33,12 +33,16 @@ async def _login(db: DbSession, email: str, password: str) -> Token:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="Account is disabled"
         )
-    return _issue_token(user)
+    user_agent, ip_address = _request_meta(request)
+    token, _ = await issue_token_pair(
+        db, user, user_agent=user_agent, ip_address=ip_address
+    )
+    return token
 
 
 @router.post("/login", response_model=Token, summary="Log in with email and password")
-async def login(payload: LoginRequest, db: DbSession) -> Token:
-    return await _login(db, payload.email, payload.password)
+async def login(payload: LoginRequest, db: DbSession, request: Request) -> Token:
+    return await _login(db, payload.email, payload.password, request)
 
 
 @router.post(
@@ -48,9 +52,25 @@ async def login(payload: LoginRequest, db: DbSession) -> Token:
 )
 async def login_form(
     db: DbSession,
+    request: Request,
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
 ) -> Token:
-    return await _login(db, form_data.username, form_data.password)
+    return await _login(db, form_data.username, form_data.password, request)
+
+
+@router.post("/refresh", response_model=Token, summary="Rotate a refresh token")
+async def refresh(payload: RefreshRequest, db: DbSession, request: Request) -> Token:
+    user_agent, ip_address = _request_meta(request)
+    try:
+        return await rotate_refresh_token(
+            db, payload.refresh_token, user_agent=user_agent, ip_address=ip_address
+        )
+    except TokenPairError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=str(exc),
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
 
 
 @router.get("/me", response_model=UserRead, summary="Current authenticated user")

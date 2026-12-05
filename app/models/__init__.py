@@ -12,6 +12,7 @@ from app.models.member import Member
 from app.models.membership import Membership
 from app.models.payment import Payment
 from app.models.plan import Plan
+from app.models.refresh_token import RefreshToken
 from app.models.user import User
 
 __all__ = [
@@ -27,6 +28,7 @@ __all__ = [
     "PaymentMethod",
     "PaymentStatus",
     "Plan",
+    "RefreshToken",
     "Role",
     "User",
 ]

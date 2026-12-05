@@ -81,7 +81,7 @@ Legend: `[x]` done · `[ ]` todo · priorities: **P0** must-have, **P1** next,
 
 ## Phase 9 — Security & account lifecycle (v0.2.0)
 
-- [ ] **(P0)** Refresh tokens with rotation and `POST /auth/refresh`; shorten access-token TTL
+- [x] **(P0)** Refresh tokens with rotation and `POST /auth/refresh`; shorten access-token TTL
 - [ ] **(P0)** `POST /auth/logout` with token revocation (`jti` denylist or `token_version` on `User`)
 - [ ] **(P0)** `POST /auth/change-password` requiring the current password; revoke older sessions
 - [ ] **(P0)** Production config guard: refuse to boot with the default `SECRET_KEY` or `auto_create_tables=true`
@@ -155,7 +155,7 @@ Legend: `[x]` done · `[ ]` todo · priorities: **P0** must-have, **P1** next,
 - [ ] **(P1)** `mypy`/`pyright` strict mode for `app/`
 - [ ] **(P1)** Pre-commit hooks (Ruff lint + format, fast tests)
 - [ ] **(P1)** `Makefile`/`justfile` for `dev`, `test`, `lint`, `migrate`, `seed`
-- [ ] **(P2)** Standard error envelope + OpenAPI request/response examples
+- [ ] **(P2)** Standard error envelope + OpenAI request/response examples
 - [ ] **(P2)** CHANGELOG generated with git-cliff
 - [ ] **(P2)** Load smoke test (k6/locust) for booking and check-in endpoints
 - [ ] **(P2)** Coverage badge and dependency-update automation

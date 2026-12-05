@@ -20,7 +20,8 @@ class Settings(BaseSettings):
 
     # Security
     secret_key: str = "dev-insecure-secret-key-change-me-in-production"
-    access_token_expire_minutes: int = 720
+    access_token_expire_minutes: int = 30
+    refresh_token_expire_days: int = 14
 
     # Database
     database_url: str = "sqlite+aiosqlite:///./dojo.db"
