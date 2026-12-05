@@ -6,6 +6,7 @@ from app.models.enums import BookingStatus, MemberStatus
 from app.models.gym_class import Booking, ClassSession
 from app.models.member import Member
 from app.services.class_sessions import count_booked_seats
+from app.services.reload import reload_row
 
 
 class BookingNotAllowed(Exception):
@@ -27,13 +28,6 @@ async def get_member_booking(db: AsyncSession, session_id: int, member_id: int) 
     return result.scalar_one_or_none()
 
 
-async def reload_booking(db: AsyncSession, booking_id: int) -> Booking:
-    result = await db.execute(
-        select(Booking).where(Booking.id == booking_id).execution_options(populate_existing=True)
-    )
-    return result.scalar_one()
-
-
 async def set_booking_status(
     db: AsyncSession, booking: Booking, new_status: BookingStatus
 ) -> Booking:
@@ -44,10 +38,10 @@ async def set_booking_status(
         # A freed seat goes to the longest-waiting member, if there is one.
         from app.services.waitlist import promote_from_waitlist
 
-        booking = await reload_booking(db, booking.id)
+        booking = await reload_row(db, Booking, booking.id)
         await promote_from_waitlist(db, session_id)
         return booking
-    return await reload_booking(db, booking.id)
+    return await reload_row(db, Booking, booking.id)
 
 
 async def book_into_session(db: AsyncSession, session: ClassSession, member: Member) -> Booking:
@@ -78,4 +72,4 @@ async def book_into_session(db: AsyncSession, session: ClassSession, member: Mem
         db.add(booking)
 
     await db.commit()
-    return await reload_booking(db, booking.id)
+    return await reload_row(db, Booking, booking.id)

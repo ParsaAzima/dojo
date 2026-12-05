@@ -32,8 +32,9 @@ from app.services.branches import (
     resolve_branch_id,
     scoped_branch_id,
 )
-from app.services.class_sessions import count_booked_seats, reload_session
+from app.services.class_sessions import count_booked_seats
 from app.services.pagination import paginate
+from app.services.reload import reload_row
 from app.services.waitlist import (
     cancel_waitlist_entry,
     cancel_waitlist_for_session,
@@ -93,7 +94,7 @@ async def create_class(
     session = ClassSession(**payload.model_dump())
     db.add(session)
     await db.commit()
-    return _to_read(await reload_session(db, session.id))
+    return _to_read(await reload_row(db, ClassSession, session.id))
 
 
 @router.get("", response_model=Page[ClassSessionRead])
@@ -186,7 +187,7 @@ async def update_class(
     await db.commit()
     if session.capacity > previous_capacity:
         await promote_from_waitlist(db, session.id)
-    return _to_read(await reload_session(db, session.id))
+    return _to_read(await reload_row(db, ClassSession, session.id))
 
 
 @router.delete("/{session_id}", response_model=ClassSessionRead)
@@ -210,16 +211,22 @@ async def cancel_class(
             entity_id=session.id,
             request=request,
         )
-    return _to_read(await reload_session(db, session.id))
+    return _to_read(await reload_row(db, ClassSession, session.id))
 
 
-@router.get("/{session_id}/bookings", response_model=list[BookingRead])
-async def list_class_bookings(session_id: int, db: DbSession, _: Staff) -> list[Booking]:
+@router.get("/{session_id}/bookings", response_model=Page[BookingRead])
+async def list_class_bookings(
+    session_id: int,
+    db: DbSession,
+    _: Staff,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=200),
+) -> Page[BookingRead]:
     await _get_session_or_404(db, session_id)
-    result = await db.execute(
-        select(Booking).where(Booking.session_id == session_id).order_by(Booking.id)
-    )
-    return list(result.scalars().all())
+    query = select(Booking).where(Booking.session_id == session_id).order_by(Booking.id)
+    count_query = select(func.count()).select_from(Booking).where(Booking.session_id == session_id)
+    total, items = await paginate(db, query, count_query, skip=skip, limit=limit)
+    return Page(items=items, total=total, skip=skip, limit=limit)
 
 
 @router.post(
@@ -250,15 +257,27 @@ async def book_member(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
 
 
-@router.get("/{session_id}/waitlist", response_model=list[WaitlistRead])
-async def list_waitlist(session_id: int, db: DbSession, _: Staff) -> list[WaitlistEntry]:
+@router.get("/{session_id}/waitlist", response_model=Page[WaitlistRead])
+async def list_waitlist(
+    session_id: int,
+    db: DbSession,
+    _: Staff,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=200),
+) -> Page[WaitlistRead]:
     await _get_session_or_404(db, session_id)
-    result = await db.execute(
+    query = (
         select(WaitlistEntry)
         .where(WaitlistEntry.session_id == session_id)
         .order_by(WaitlistEntry.created_at, WaitlistEntry.id)
     )
-    return list(result.scalars().all())
+    count_query = (
+        select(func.count())
+        .select_from(WaitlistEntry)
+        .where(WaitlistEntry.session_id == session_id)
+    )
+    total, items = await paginate(db, query, count_query, skip=skip, limit=limit)
+    return Page(items=items, total=total, skip=skip, limit=limit)
 
 
 @router.post(

@@ -13,19 +13,10 @@ from app.services.bookings import (
     BookingConflict,
     BookingNotAllowed,
     get_member_booking,
-    reload_booking,
 )
 from app.services.class_sessions import count_booked_seats
 from app.services.notifications import choose_delivery, enqueue
-
-
-async def _reload_entry(db: AsyncSession, entry_id: int) -> WaitlistEntry:
-    result = await db.execute(
-        select(WaitlistEntry)
-        .where(WaitlistEntry.id == entry_id)
-        .execution_options(populate_existing=True)
-    )
-    return result.scalar_one()
+from app.services.reload import reload_row
 
 
 async def get_waitlist_entry(
@@ -66,13 +57,13 @@ async def join_waitlist(db: AsyncSession, session: ClassSession, member: Member)
         db.add(entry)
 
     await db.commit()
-    return await _reload_entry(db, entry.id)
+    return await reload_row(db, WaitlistEntry, entry.id)
 
 
 async def cancel_waitlist_entry(db: AsyncSession, entry: WaitlistEntry) -> WaitlistEntry:
     entry.status = WaitlistStatus.CANCELLED
     await db.commit()
-    return await _reload_entry(db, entry.id)
+    return await reload_row(db, WaitlistEntry, entry.id)
 
 
 async def cancel_waitlist_for_session(db: AsyncSession, session: ClassSession) -> int:
@@ -139,4 +130,4 @@ async def promote_from_waitlist(db: AsyncSession, session_id: int) -> Booking | 
     member = await db.get(Member, entry.member_id)
     if member is not None:
         await _notify_promotion(db, session, member)
-    return await reload_booking(db, booking.id)
+    return await reload_row(db, Booking, booking.id)

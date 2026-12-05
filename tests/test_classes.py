@@ -139,7 +139,7 @@ async def test_class_cancellation_releases_bookings(
     assert cancelled.json()["is_cancelled"] is True
 
     bookings = await client.get(f"/api/v1/classes/{session['id']}/bookings", headers=admin_headers)
-    statuses = {item["status"] for item in bookings.json()}
+    statuses = {item["status"] for item in bookings.json()["items"]}
     assert statuses == {"cancelled"}
 
     cannot_book = await client.post(
@@ -204,3 +204,44 @@ async def test_bookings_listing_filters(client: AsyncClient, admin_headers, memb
 
     empty = await client.get("/api/v1/bookings?status=attended", headers=admin_headers)
     assert empty.json()["total"] == 0
+
+
+async def test_class_bookings_listing_is_paginated(
+    client: AsyncClient, admin_headers, member: dict
+) -> None:
+    now = datetime.now(UTC) + timedelta(days=1)
+    session_response = await client.post(
+        "/api/v1/classes",
+        headers=admin_headers,
+        json={
+            "name": "Paged class",
+            "starts_at": now.isoformat(),
+            "ends_at": (now + timedelta(hours=1)).isoformat(),
+            "capacity": 5,
+        },
+    )
+    assert session_response.status_code == 201, session_response.text
+    session_id = session_response.json()["id"]
+
+    booked = await client.post(
+        f"/api/v1/classes/{session_id}/bookings",
+        headers=admin_headers,
+        json={"member_id": member["id"]},
+    )
+    assert booked.status_code == 201, booked.text
+
+    page = await client.get(
+        f"/api/v1/classes/{session_id}/bookings?limit=1&skip=1",
+        headers=admin_headers,
+    )
+    assert page.status_code == 200
+    body = page.json()
+    assert (body["total"], body["skip"], body["limit"]) == (1, 1, 1)
+    assert body["items"] == []
+
+    waitlist = await client.get(
+        f"/api/v1/classes/{session_id}/waitlist?limit=1",
+        headers=admin_headers,
+    )
+    assert waitlist.status_code == 200
+    assert waitlist.json()["items"] == []

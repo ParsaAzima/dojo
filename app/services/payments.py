@@ -1,17 +1,10 @@
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.utils import utcnow
 from app.models.enums import PaymentStatus
 from app.models.payment import Payment
 from app.schemas.payment import PaymentCreate
-
-
-async def reload_payment(db: AsyncSession, payment_id: int) -> Payment:
-    result = await db.execute(
-        select(Payment).where(Payment.id == payment_id).execution_options(populate_existing=True)
-    )
-    return result.scalar_one()
+from app.services.reload import reload_row
 
 
 async def create_payment(
@@ -22,17 +15,17 @@ async def create_payment(
         payment.paid_at = utcnow()
     db.add(payment)
     await db.commit()
-    return await reload_payment(db, payment.id)
+    return await reload_row(db, Payment, payment.id)
 
 
 async def mark_paid(db: AsyncSession, payment: Payment) -> Payment:
     payment.status = PaymentStatus.PAID
     payment.paid_at = utcnow()
     await db.commit()
-    return await reload_payment(db, payment.id)
+    return await reload_row(db, Payment, payment.id)
 
 
 async def refund_payment(db: AsyncSession, payment: Payment) -> Payment:
     payment.status = PaymentStatus.REFUNDED
     await db.commit()
-    return await reload_payment(db, payment.id)
+    return await reload_row(db, Payment, payment.id)
