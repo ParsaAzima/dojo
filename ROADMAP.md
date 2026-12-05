@@ -126,16 +126,16 @@ Legend: `[x]` done · `[ ]` todo · priorities: **P0** must-have, **P1** next,
 
 ## Phase 13 — Production readiness (v0.4.0)
 
-- [ ] **(P0)** PostgreSQL profile: async driver, Alembic URL handling, `docker-compose` service
-- [ ] **(P0)** Structured JSON logging with request IDs and latency per request
-- [ ] **(P0)** `/health/ready` endpoint checking DB connectivity and current Alembic revision
-- [ ] **(P0)** Backup/restore scripts (SQLite copy + `pg_dump`) with a documented cron example
-- [ ] **(P1)** Sentry or OpenTelemetry tracing for errors and slow requests
-- [ ] **(P1)** Docker build job in CI (currently the image is not built automatically)
-- [ ] **(P1)** Index review with `EXPLAIN QUERY PLAN` for list/search endpoints
-- [ ] **(P1)** Pagination guardrails: maximum `limit`, stable ordering everywhere
-- [ ] **(P2)** Graceful shutdown + connection-pool tuning for Postgres
-- [ ] **(P2)** `.env.production.example` and a startup config checklist in docs
+- [x] **(P0)** PostgreSQL profile: async driver, Alembic URL handling, `docker-compose` service
+- [x] **(P0)** Structured JSON logging with request IDs and latency per request
+- [x] **(P0)** `/health/ready` endpoint checking DB connectivity and current Alembic revision
+- [x] **(P0)** Backup/restore scripts (SQLite copy + `pg_dump`) with a documented cron example
+- [x] **(P1)** Sentry or OpenTelemetry tracing for errors and slow requests
+- [x] **(P1)** Docker build job in CI (currently the image is not built automatically)
+- [x] **(P1)** Index review with `EXPLAIN QUERY PLAN` for list/search endpoints
+- [x] **(P1)** Pagination guardrails: maximum `limit`, stable ordering everywhere
+- [x] **(P2)** Graceful shutdown + connection-pool tuning for Postgres
+- [x] **(P2)** `.env.production.example` and a startup config checklist in docs
 
 ## Phase 14 — Gym features (post-v0.4.0)
 

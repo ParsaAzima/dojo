@@ -4,7 +4,7 @@ A pragmatic, production-shaped **MVP REST API** for managing a gym / martial
 arts club. Built with **FastAPI**, **SQLAlchemy 2 (async)** and **SQLite** by
 default, so it runs anywhere with a single command.
 
-> Status: v0.4.0 in progress — reporting and exports shipped; see
+> Status: v0.4.0 — reporting, exports and production readiness shipped; see
 > [ROADMAP.md](ROADMAP.md) for what is next.
 
 ## Features
@@ -27,7 +27,10 @@ default, so it runs anywhere with a single command.
 - Management reports: revenue by period/method, attendance by member/class/
   trainer, trainer utilisation, expiring and churned memberships
 - Streaming CSV exports and downloadable PDF payment receipts
-- Alembic migrations, Docker deployment, CI and a 138-test pytest suite
+- Production readiness: PostgreSQL profile, JSON request logs with ids and
+  latency, readiness probe tied to the Alembic revision, backup/restore
+  scripts, optional Sentry reporting and a CI image build
+- Alembic migrations, Docker deployment, CI and a 160-test pytest suite
 - Seed script with realistic demo data
 
 ## Tech stack
@@ -249,7 +252,7 @@ tests/               # pytest suite
 
 ```bash
 uv run ruff check app scripts tests   # lint
-uv run pytest -q                      # 138 tests
+uv run pytest -q                      # 160 tests
 uv run alembic revision --autogenerate -m "change description"
 
 # drain the notification outbox (separate process, poll interval from settings)
@@ -262,9 +265,44 @@ uv run python -m app.workers.notifications
 docker compose up --build
 ```
 
-The API is exposed on <http://localhost:8000> and SQLite data lives in the
-`dojo-data` volume. Migrations run automatically on container start. A second
-`worker` service runs the notification outbox against the same volume.
+Compose runs PostgreSQL 16, the API and the notification worker. The API is
+exposed on <http://localhost:8000>; migrations run automatically on container
+start and Postgres data lives in the `dojo-pgdata` volume. Set
+`POSTGRES_PASSWORD` and `DOJO_SECRET_KEY` before exposing the stack.
+
+## Production
+
+Configuration lives in environment variables; `.env.production.example` is a
+template. The startup checklist:
+
+1. `DOJO_ENV=production` with a random `DOJO_SECRET_KEY` of at least 32 bytes
+2. `DOJO_AUTO_CREATE_TABLES=false` — the schema is owned by Alembic
+3. `DOJO_DATABASE_URL=postgresql+asyncpg://…` and tuned pool sizes
+4. Explicit `DOJO_CORS_ORIGINS`, SMTP/SMS provider settings, optional Sentry DSN
+5. `uv run alembic upgrade head`, then start the API behind a TLS proxy and the
+   notification worker (`python -m app.workers.notifications`)
+6. Probe `/health` for liveness and `/health/ready` for readiness — the latter
+   returns `503` until the database answers and the Alembic revision matches
+   the code (`migration.current == migration.head`)
+
+Each request is logged as one JSON object with `request_id`, method, path,
+status and `duration_ms`; clients may send `X-Request-ID` and get it echoed
+back, and slow requests are logged at warning level (`DOJO_SLOW_REQUEST_MS`).
+Set `DOJO_SENTRY_DSN` to report errors and traces to Sentry.
+
+Backups and restores:
+
+```bash
+uv run python -m scripts.backup --keep 14
+uv run python -m scripts.restore --input backups/dojo-20261205-030000.db
+```
+
+SQLite backups use the online backup API (safe while the API runs); PostgreSQL
+uses `pg_dump`/`pg_restore` custom-format archives. A daily cron entry:
+
+```cron
+0 3 * * * cd /srv/dojo && uv run python -m scripts.backup --keep 14
+```
 
 ## License
 
