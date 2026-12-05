@@ -67,3 +67,16 @@ def require_roles(*roles: Role):
         return user
 
     return checker
+
+
+def get_member_user(user: ActiveUser) -> User:
+    """Allow only authenticated accounts linked to a member record."""
+    if user.role is not Role.MEMBER or user.member_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This endpoint is available to member accounts only",
+        )
+    return user
+
+
+MemberUser = Annotated[User, Depends(get_member_user)]
