@@ -16,7 +16,8 @@ Legend: `[x]` done · `[ ]` todo · priorities: **P0** must-have, **P1** next,
 | v0.3.0  | Self-service & retention     | Phases 10–11                                 |
 | v0.4.0  | Reporting & production       | Phase 12 + database/backup work in Phase 13  |
 | v0.5.0  | Gym features                 | Phase 14 P1: schedules, waitlists, freezes   |
-| v1.0.0  | Multi-branch club management | Remaining Phase 14 items + Phase 15          |
+| v0.6.0  | Complete gym features        | Phase 14 P2: discounts, branches, QR, 1:1, avatars, families |
+| v1.0.0  | Developer experience         | Phase 15: coverage, typing, tooling          |
 
 ## Phase 0 — Foundation
 
@@ -143,12 +144,12 @@ Legend: `[x]` done · `[ ]` todo · priorities: **P0** must-have, **P1** next,
 - [x] **(P1)** Recurring class schedules: weekly templates that generate future sessions
 - [x] **(P1)** Waitlist for full classes with automatic promotion when a seat is freed
 - [x] **(P1)** Membership freeze/pause with adjusted end date and history
-- [ ] **(P2)** Discount codes and promotional pricing, applied at membership sale
-- [ ] **(P2)** Multi-branch support (locations + per-branch staff scoping)
-- [ ] **(P2)** QR-code check-in using short-lived signed tokens
-- [ ] **(P2)** Private 1:1 sessions and trainer availability slots
-- [ ] **(P2)** Member photo/avatar upload with S3-compatible storage
-- [ ] **(P2)** Family/group memberships sharing a billing account
+- [x] **(P2)** Discount codes and promotional pricing, applied at membership sale
+- [x] **(P2)** Multi-branch support (locations + per-branch staff scoping)
+- [x] **(P2)** QR-code check-in using short-lived signed tokens
+- [x] **(P2)** Private 1:1 sessions and trainer availability slots
+- [x] **(P2)** Member photo/avatar upload with S3-compatible storage
+- [x] **(P2)** Family/group memberships sharing a billing account
 
 ## Phase 15 — Developer experience & quality
 

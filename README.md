@@ -4,8 +4,9 @@ A pragmatic, production-shaped **MVP REST API** for managing a gym / martial
 arts club. Built with **FastAPI**, **SQLAlchemy 2 (async)** and **SQLite** by
 default, so it runs anywhere with a single command.
 
-> Status: v0.5.0 — gym features (recurring schedules, waitlists, membership
-> freezes) shipped; see [ROADMAP.md](ROADMAP.md) for what is next.
+> Status: v0.6.0 — the full gym feature set is shipped (recurring schedules,
+> waitlists, freezes, discounts, branches, QR check-in, 1:1 sessions, avatars
+> and family billing); see [ROADMAP.md](ROADMAP.md) for what is next.
 
 ## Features
 
@@ -15,9 +16,16 @@ default, so it runs anywhere with a single command.
 - Membership plans + subscriptions with automatic end-date calculation,
   overlap protection, automatic expiry and freeze/resume with history
 - Weekly recurring class templates that generate future sessions on demand
+- Promotional discount codes (percentage or fixed) with validity windows,
+  usage limits and optional plan restriction, applied when selling a plan
+- Multi-branch clubs: branch locations with staff, member and class scoping
 - Class scheduling and capacity-aware bookings (book / cancel / attend / no-show)
 - Waitlists for full classes with automatic promotion and a notification
 - Front-desk check-in / check-out with membership and session-limit validation
+- QR check-in with short-lived signed member tokens
+- Trainer availability windows and 1:1 private session booking
+- Member avatar uploads to local or S3-compatible storage
+- Family billing accounts with shared payments and membership history
 - Payment records (cash / card / online), completion, refunds and receipts
 - Member self-service: profile, membership, visit/payment/booking history,
   class booking and receipt download
@@ -32,7 +40,7 @@ default, so it runs anywhere with a single command.
 - Production readiness: PostgreSQL profile, JSON request logs with ids and
   latency, readiness probe tied to the Alembic revision, backup/restore
   scripts, optional Sentry reporting and a CI image build
-- Alembic migrations, Docker deployment, CI and a 174-test pytest suite
+- Alembic migrations, Docker deployment, CI and a 190-test pytest suite
 - Seed script with realistic demo data
 
 ## Tech stack
@@ -100,6 +108,10 @@ All routes are prefixed with `/api/v1`.
 | GET    | `/users/{id}`            | admin  | Get a staff account                     |
 | PATCH  | `/users/{id}`            | admin  | Update role / name / active state       |
 | GET    | `/audit-logs`            | admin  | Read the sensitive-action audit trail   |
+| POST   | `/branches`              | admin  | Create a club location                  |
+| GET    | `/branches`              | staff  | List locations                          |
+| GET    | `/branches/{id}`         | staff  | Location details                        |
+| PATCH  | `/branches/{id}`         | admin  | Rename / deactivate a location          |
 
 ### Members, plans, memberships
 
@@ -111,6 +123,13 @@ All routes are prefixed with `/api/v1`.
 | PATCH  | `/members/{id}`              | admin, receptionist    | Update member                       |
 | DELETE | `/members/{id}`              | admin, receptionist    | Soft-deactivate a member            |
 | POST   | `/members/{id}/invite`       | admin, receptionist    | Invite the member to self-service   |
+| POST   | `/members/{id}/photo`        | admin, receptionist    | Upload an avatar (JPEG/PNG/WebP)    |
+| DELETE | `/members/{id}/photo`        | admin, receptionist    | Remove the avatar                   |
+| POST   | `/members/{id}/checkin-token`| admin, receptionist    | Issue a short-lived QR token        |
+| POST   | `/discounts`                 | admin                  | Create a promotional code           |
+| GET    | `/discounts`                 | admin, receptionist    | List / search codes                 |
+| GET    | `/discounts/{id}`            | admin, receptionist    | Code details and usage              |
+| PATCH  | `/discounts/{id}`            | admin                  | Change validity, limits or active   |
 | POST   | `/plans`                     | admin                  | Create a plan                       |
 | GET    | `/plans`                     | staff                  | List plans                          |
 | GET    | `/plans/{id}`                | staff                  | Plan details                        |
@@ -149,9 +168,32 @@ All routes are prefixed with `/api/v1`.
 | POST   | `/bookings/{id}/attend`             | staff               | Mark attended                        |
 | POST   | `/bookings/{id}/no-show`            | staff               | Mark no-show                         |
 | POST   | `/checkins`                         | admin, receptionist | Check a member in                    |
+| POST   | `/checkins/qr`                      | admin, receptionist | Check in from a signed QR token      |
 | GET    | `/checkins`                         | staff               | Visit history with date filters      |
 | GET    | `/checkins/{id}`                    | staff               | Check-in details                     |
 | POST   | `/checkins/{id}/checkout`           | admin, receptionist | Close an open visit                  |
+
+### Branches, 1:1 sessions & families
+
+| Method | Path                                       | Access              | Description                          |
+| ------ | ------------------------------------------ | ------------------- | ------------------------------------ |
+| POST   | `/trainers/{id}/availability`              | admin, trainer      | Add a weekly availability window     |
+| GET    | `/trainers/{id}/availability`              | staff               | List availability windows            |
+| DELETE | `/trainers/{id}/availability/{slot}`       | admin, trainer      | Retire an availability window        |
+| POST   | `/private-sessions`                        | admin, receptionist | Book a 1:1 session                   |
+| GET    | `/private-sessions`                        | staff               | List / filter 1:1 sessions           |
+| GET    | `/private-sessions/{id}`                   | staff               | 1:1 session details                  |
+| POST   | `/private-sessions/{id}/cancel`            | staff               | Cancel a scheduled session           |
+| POST   | `/private-sessions/{id}/complete`          | staff               | Mark a scheduled session completed   |
+| POST   | `/families`                                | admin, receptionist | Open a family billing account        |
+| GET    | `/families`                                | staff               | List / search families               |
+| GET    | `/families/{id}`                           | staff               | Family with its members              |
+| PATCH  | `/families/{id}`                           | admin, receptionist | Update billing details / deactivate  |
+| POST   | `/families/{id}/members`                   | admin, receptionist | Attach a member to the family        |
+| DELETE | `/families/{id}/members/{member}`          | admin, receptionist | Detach a member                      |
+| GET    | `/families/{id}/summary`                   | staff               | Members, memberships and paid total  |
+| GET    | `/families/{id}/payments`                  | staff               | Payments across the family           |
+| GET    | `/families/{id}/memberships`               | staff               | Membership history of the family     |
 
 ### Payments & dashboard
 
@@ -184,6 +226,7 @@ All routes are prefixed with `/api/v1`.
 | ------ | --------------------------------- | ---------------------------------- |
 | GET    | `/me/profile`                     | My member profile                  |
 | GET    | `/me/membership`                  | My active membership               |
+| GET    | `/me/family`                      | My family billing account          |
 | GET    | `/me/checkins`                    | My visit history                   |
 | GET    | `/me/payments`                    | My payments                        |
 | GET    | `/me/payments/{id}/receipt`       | Download a receipt (`text/plain`)  |
@@ -227,7 +270,27 @@ All routes are prefixed with `/api/v1`.
   check-ins and class booking until it is resumed; resuming early gives back the
   unused days and keeps the planned period in the history.
 - **Check-ins** require an active membership; when a plan defines
-  `sessions_limit`, each check-in consumes one session.
+  `sessions_limit`, each check-in consumes one session. QR check-in uses a
+  member-scoped JWT valid for `DOJO_CHECKIN_TOKEN_TTL_SECONDS` (default 120);
+  the token is only a shortcut, the same membership rules apply.
+- **Discount codes** take either `percent_off` or `amount_off` (never both),
+  may be limited to one plan, a validity window and a maximum number of uses,
+  and are applied to the plan price when the membership is sold. A sale with
+  a code cannot also pass an explicit `price_paid`.
+- **Branches** are optional. A staff account assigned to a branch only sees and
+  writes members, classes and check-ins for that branch; admins and staff
+  without a branch see everything. Members and classes inherit the branch of
+  the staff account that creates them.
+- **Private sessions** must start in the future, fit entirely inside one of the
+  trainer's weekly availability windows, and not overlap another scheduled
+  session for the same trainer.
+- **Avatars** are validated (JPEG/PNG/WebP, `DOJO_PHOTO_MAX_BYTES`) and stored
+  in `media/` by default, served at `/media`. Set
+  `DOJO_STORAGE_BACKEND=s3` with the `DOJO_S3_*` settings to use a bucket; the
+  S3 client is an optional `boto3` dependency and is imported on first use.
+- **Families** share a billing account: a member can belong to one family at a
+  time, and the family endpoints aggregate payments, memberships and the total
+  paid across those members. Members can read their own account at `/me/family`.
 - **Tokens**: access tokens are short-lived (30 min) and carry a key id; refresh
   tokens rotate on every use and reusing a rotated token revokes the family.
   Logout, password change and reset bump `token_version`, invalidating every
@@ -280,7 +343,7 @@ tests/               # pytest suite
 
 ```bash
 uv run ruff check app scripts tests   # lint
-uv run pytest -q                      # 174 tests
+uv run pytest -q                      # 190 tests
 uv run alembic revision --autogenerate -m "change description"
 
 # drain the notification outbox (separate process, poll interval from settings)
