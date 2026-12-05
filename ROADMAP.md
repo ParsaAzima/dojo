@@ -95,8 +95,8 @@ Legend: `[x]` done · `[ ]` todo · priorities: **P0** must-have, **P1** next,
 
 ## Phase 10 — Member self-service (v0.3.0)
 
-- [ ] **(P1)** `member` role/identity linked to the `Member` record (or separate member credentials)
-- [ ] **(P1)** Invite/activation flow instead of admin-set passwords (`POST /auth/accept-invite`)
+- [x] **(P1)** `member` role/identity linked to the `Member` record (or separate member credentials)
+- [x] **(P1)** Invite/activation flow instead of admin-set passwords (`POST /auth/accept-invite`)
 - [ ] **(P1)** `GET /me/profile`, `GET /me/membership`, `GET /me/checkins`, `GET /me/payments`, `GET /me/bookings`
 - [ ] **(P1)** Members can book/cancel classes, respecting capacity and membership rules
 - [ ] **(P1)** Password reset flow with single-use, expiring email token

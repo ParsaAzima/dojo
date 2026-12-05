@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     login_max_attempts: int = 5
     login_window_minutes: int = 15
     login_lockout_minutes: int = 15
+    invite_expire_hours: int = 72
+    reset_expire_hours: int = 2
 
     # Rate limiting (per client IP, per minute)
     rate_limit_enabled: bool = True

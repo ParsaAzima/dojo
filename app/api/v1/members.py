@@ -4,12 +4,15 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.deps import DbSession, require_roles
-from app.models.enums import MemberStatus, Role
+from app.models.enums import MemberStatus, Role, TokenPurpose
 from app.models.member import Member
 from app.models.user import User
+from app.schemas.account import InviteRead
 from app.schemas.common import Page
 from app.schemas.member import MemberCreate, MemberRead, MemberUpdate
+from app.services.accounts import AccountError, issue_token, prepare_member_account
 from app.services.audit import record as audit_record
 from app.services.members import create_member, update_member
 from app.services.pagination import paginate
@@ -80,6 +83,52 @@ async def list_members(
         db, query.order_by(Member.id.desc()), count_query, skip=skip, limit=limit
     )
     return Page(items=items, total=total, skip=skip, limit=limit)
+
+
+@router.post(
+    "/{member_id}/invite",
+    response_model=InviteRead,
+    status_code=status.HTTP_201_CREATED,
+)
+async def invite_member(
+    member_id: int, request: Request, db: DbSession, current: FrontDesk
+) -> InviteRead:
+    """Create (or re-invite) the member's self-service account.
+
+    Until the email worker exists, the token is returned directly to the front
+    desk so it can be handed to the member.
+    """
+    member = await _get_member_or_404(db, member_id)
+    if member.status is not MemberStatus.ACTIVE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Inactive members cannot be invited",
+        )
+    if not member.email:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The member needs an email address before inviting",
+        )
+
+    try:
+        user = await prepare_member_account(db, member)
+    except AccountError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
+        ) from exc
+
+    token, expires_at = await issue_token(
+        db, user, TokenPurpose.INVITE, settings.invite_expire_hours
+    )
+    await audit_record(
+        db,
+        actor_id=current.id,
+        action="member.invited",
+        entity_type="member",
+        entity_id=member.id,
+        request=request,
+    )
+    return InviteRead(token=token, expires_at=expires_at)
 
 
 @router.get("/{member_id}", response_model=MemberRead)

@@ -1,3 +1,4 @@
+from app.models.account_token import AccountToken
 from app.models.audit_log import AuditLog
 from app.models.checkin import CheckIn
 from app.models.enums import (
@@ -7,6 +8,7 @@ from app.models.enums import (
     PaymentMethod,
     PaymentStatus,
     Role,
+    TokenPurpose,
 )
 from app.models.gym_class import Booking, ClassSession
 from app.models.login_attempt import LoginAttempt
@@ -18,6 +20,7 @@ from app.models.refresh_token import RefreshToken
 from app.models.user import User
 
 __all__ = [
+    "AccountToken",
     "AuditLog",
     "Booking",
     "BookingStatus",
@@ -34,5 +37,6 @@ __all__ = [
     "Plan",
     "RefreshToken",
     "Role",
+    "TokenPurpose",
     "User",
 ]

@@ -21,6 +21,11 @@ async def create_staff_user(
     payload: UserCreate, request: Request, db: DbSession, current: AdminUser
 ) -> User:
     """Create a staff account (admin only)."""
+    if payload.role is Role.MEMBER:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Member accounts are created through the member invitation flow",
+        )
     if await get_user_by_email(db, payload.email):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Email is already registered"
@@ -86,6 +91,16 @@ async def patch_user(
     user = await db.get(User, user_id)
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    if user.member_id is not None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Member accounts are managed through the invitation flow",
+        )
+    if payload.role is Role.MEMBER:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Staff accounts cannot be turned into member accounts",
+        )
     if user.id == current.id and payload.is_active is False:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

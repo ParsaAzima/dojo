@@ -26,5 +26,6 @@ class UserRead(UserBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    member_id: int | None
     is_active: bool
     created_at: datetime

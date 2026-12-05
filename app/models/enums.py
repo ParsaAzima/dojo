@@ -7,6 +7,7 @@ class Role(StrEnum):
     ADMIN = "admin"
     TRAINER = "trainer"
     RECEPTIONIST = "receptionist"
+    MEMBER = "member"
 
 
 class MemberStatus(StrEnum):
@@ -37,6 +38,11 @@ class PaymentStatus(StrEnum):
     PAID = "paid"
     PENDING = "pending"
     REFUNDED = "refunded"
+
+
+class TokenPurpose(StrEnum):
+    INVITE = "invite"
+    PASSWORD_RESET = "password_reset"
 
 
 def enum_type(enum_cls: type[StrEnum], length: int = 32) -> SAEnum:

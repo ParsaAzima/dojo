@@ -1,4 +1,4 @@
-from sqlalchemy import String
+from sqlalchemy import ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin
@@ -6,7 +6,7 @@ from app.models.enums import Role, enum_type
 
 
 class User(TimestampMixin, Base):
-    """A staff account that can log into the API."""
+    """An account that can log into the API (staff or club member)."""
 
     __tablename__ = "users"
 
@@ -18,6 +18,12 @@ class User(TimestampMixin, Base):
         enum_type(Role, length=20), default=Role.RECEPTIONIST, nullable=False
     )
     is_active: Mapped[bool] = mapped_column(default=True, nullable=False)
+    member_id: Mapped[int | None] = mapped_column(
+        ForeignKey("members.id", ondelete="CASCADE"),
+        unique=True,
+        index=True,
+        nullable=True,
+    )
     token_version: Mapped[int] = mapped_column(
         default=0, server_default="0", nullable=False
     )

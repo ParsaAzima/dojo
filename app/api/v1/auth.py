@@ -4,10 +4,14 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.core.deps import ActiveUser, DbSession
+from app.core.security import hash_password
+from app.models.enums import Role, TokenPurpose
 from app.models.user import User
+from app.schemas.account import AcceptInviteRequest
 from app.schemas.auth import ChangePasswordRequest, LoginRequest, RefreshRequest, Token
 from app.schemas.common import Message
 from app.schemas.user import UserRead
+from app.services.accounts import consume_token
 from app.services.login_throttle import (
     clear_failures,
     register_failure,
@@ -103,6 +107,38 @@ async def refresh(payload: RefreshRequest, db: DbSession, request: Request) -> T
 @router.get("/me", response_model=UserRead, summary="Current authenticated user")
 async def read_me(user: ActiveUser) -> User:
     return user
+
+
+@router.post(
+    "/accept-invite",
+    response_model=Token,
+    summary="Activate a member account with an invitation token",
+)
+async def accept_invite(
+    payload: AcceptInviteRequest, db: DbSession, request: Request
+) -> Token:
+    user = await consume_token(db, payload.token, TokenPurpose.INVITE)
+    if user is None or user.role is not Role.MEMBER:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invitation is invalid or has expired",
+        )
+    if user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This invitation has already been accepted",
+        )
+
+    user.hashed_password = hash_password(payload.password)
+    user.is_active = True
+    user.token_version += 1
+    await db.commit()
+
+    user_agent, ip_address = _request_meta(request)
+    token, _ = await issue_token_pair(
+        db, user, user_agent=user_agent, ip_address=ip_address
+    )
+    return token
 
 
 @router.post("/logout", response_model=Message, summary="Log out of all sessions")
