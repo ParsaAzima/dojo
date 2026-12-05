@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, or_, select
 
 from app.core.deps import DbSession, require_roles
@@ -8,6 +8,7 @@ from app.models.enums import Role
 from app.models.user import User
 from app.schemas.common import Page
 from app.schemas.user import UserCreate, UserRead, UserUpdate
+from app.services.audit import record as audit_record
 from app.services.users import create_user, get_user_by_email, update_user
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -16,19 +17,31 @@ AdminUser = Annotated[User, Depends(require_roles(Role.ADMIN))]
 
 
 @router.post("", response_model=UserRead, status_code=status.HTTP_201_CREATED)
-async def create_staff_user(payload: UserCreate, db: DbSession, _: AdminUser) -> User:
+async def create_staff_user(
+    payload: UserCreate, request: Request, db: DbSession, current: AdminUser
+) -> User:
     """Create a staff account (admin only)."""
     if await get_user_by_email(db, payload.email):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Email is already registered"
         )
-    return await create_user(
+    user = await create_user(
         db,
         email=payload.email,
         full_name=payload.full_name,
         password=payload.password,
         role=payload.role,
     )
+    await audit_record(
+        db,
+        actor_id=current.id,
+        action="user.create",
+        entity_type="user",
+        entity_id=user.id,
+        detail=f"role={user.role.value}",
+        request=request,
+    )
+    return user
 
 
 @router.get("", response_model=Page[UserRead])
@@ -64,7 +77,11 @@ async def get_user(user_id: int, db: DbSession, _: AdminUser) -> User:
 
 @router.patch("/{user_id}", response_model=UserRead)
 async def patch_user(
-    user_id: int, payload: UserUpdate, db: DbSession, current: AdminUser
+    user_id: int,
+    payload: UserUpdate,
+    request: Request,
+    db: DbSession,
+    current: AdminUser,
 ) -> User:
     user = await db.get(User, user_id)
     if user is None:
@@ -74,4 +91,28 @@ async def patch_user(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="You cannot deactivate your own account",
         )
-    return await update_user(db, user, payload)
+
+    before_role, before_active = user.role, user.is_active
+    updated = await update_user(db, user, payload)
+
+    if updated.role is not before_role:
+        await audit_record(
+            db,
+            actor_id=current.id,
+            action="user.role_changed",
+            entity_type="user",
+            entity_id=updated.id,
+            detail=f"{before_role.value} -> {updated.role.value}",
+            request=request,
+        )
+    if updated.is_active is not before_active:
+        await audit_record(
+            db,
+            actor_id=current.id,
+            action="user.status_changed",
+            entity_type="user",
+            entity_id=updated.id,
+            detail="activated" if updated.is_active else "deactivated",
+            request=request,
+        )
+    return updated

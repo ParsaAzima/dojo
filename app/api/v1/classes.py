@@ -1,7 +1,7 @@
 from datetime import date, datetime, time, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,6 +19,7 @@ from app.schemas.booking import (
     ClassSessionUpdate,
 )
 from app.schemas.common import Page
+from app.services.audit import record as audit_record
 from app.services.bookings import get_member_booking, reload_booking
 from app.services.class_sessions import count_booked_seats, reload_session
 from app.services.pagination import paginate
@@ -158,7 +159,9 @@ async def update_class(
 
 
 @router.delete("/{session_id}", response_model=ClassSessionRead)
-async def cancel_class(session_id: int, db: DbSession, _: Manager) -> ClassSessionRead:
+async def cancel_class(
+    session_id: int, request: Request, db: DbSession, current: Manager
+) -> ClassSessionRead:
     """Cancel a class and release every active booking on it."""
     session = await _get_session_or_404(db, session_id)
     if not session.is_cancelled:
@@ -167,6 +170,14 @@ async def cancel_class(session_id: int, db: DbSession, _: Manager) -> ClassSessi
             if booking.status is BookingStatus.BOOKED:
                 booking.status = BookingStatus.CANCELLED
         await db.commit()
+        await audit_record(
+            db,
+            actor_id=current.id,
+            action="class.cancel",
+            entity_type="class",
+            entity_id=session.id,
+            request=request,
+        )
     return _to_read(await reload_session(db, session.id))
 
 

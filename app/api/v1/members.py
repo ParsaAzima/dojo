@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -10,6 +10,7 @@ from app.models.member import Member
 from app.models.user import User
 from app.schemas.common import Page
 from app.schemas.member import MemberCreate, MemberRead, MemberUpdate
+from app.services.audit import record as audit_record
 from app.services.members import create_member, update_member
 from app.services.pagination import paginate
 
@@ -88,20 +89,47 @@ async def get_member(member_id: int, db: DbSession, _: Staff) -> Member:
 
 @router.patch("/{member_id}", response_model=MemberRead)
 async def patch_member(
-    member_id: int, payload: MemberUpdate, db: DbSession, _: FrontDesk
+    member_id: int,
+    payload: MemberUpdate,
+    request: Request,
+    db: DbSession,
+    current: FrontDesk,
 ) -> Member:
     member = await _get_member_or_404(db, member_id)
     if payload.phone is not None:
         await _ensure_phone_available(db, payload.phone.strip(), exclude_id=member.id)
-    return await update_member(db, member, payload)
+
+    before_status = member.status
+    updated = await update_member(db, member, payload)
+    if updated.status is not before_status:
+        await audit_record(
+            db,
+            actor_id=current.id,
+            action="member.status_changed",
+            entity_type="member",
+            entity_id=updated.id,
+            detail=f"{before_status.value} -> {updated.status.value}",
+            request=request,
+        )
+    return updated
 
 
 @router.delete("/{member_id}", response_model=MemberRead)
-async def deactivate_member(member_id: int, db: DbSession, _: FrontDesk) -> Member:
+async def deactivate_member(
+    member_id: int, request: Request, db: DbSession, current: FrontDesk
+) -> Member:
     """Soft-delete: members keep their history, they are only marked inactive."""
     member = await _get_member_or_404(db, member_id)
     if member.status is not MemberStatus.INACTIVE:
         member.status = MemberStatus.INACTIVE
         await db.commit()
         await db.refresh(member)
+        await audit_record(
+            db,
+            actor_id=current.id,
+            action="member.deactivated",
+            entity_type="member",
+            entity_id=member.id,
+            request=request,
+        )
     return member

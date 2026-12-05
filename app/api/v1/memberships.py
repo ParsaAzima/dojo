@@ -1,7 +1,7 @@
 from datetime import timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,6 +14,7 @@ from app.models.plan import Plan
 from app.models.user import User
 from app.schemas.common import Page
 from app.schemas.membership import MembershipCreate, MembershipRead
+from app.services.audit import record as audit_record
 from app.services.memberships import (
     cancel_membership,
     create_membership,
@@ -119,11 +120,22 @@ async def get_membership(membership_id: int, db: DbSession, _: Staff) -> Members
 
 
 @router.post("/{membership_id}/cancel", response_model=MembershipRead)
-async def cancel(membership_id: int, db: DbSession, _: FrontDesk) -> Membership:
+async def cancel(
+    membership_id: int, request: Request, db: DbSession, current: FrontDesk
+) -> Membership:
     membership = await _get_membership_or_404(db, membership_id)
     if membership.status is not MembershipStatus.ACTIVE:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Only active memberships can be cancelled (current: {membership.status})",
         )
-    return await cancel_membership(db, membership)
+    cancelled = await cancel_membership(db, membership)
+    await audit_record(
+        db,
+        actor_id=current.id,
+        action="membership.cancel",
+        entity_type="membership",
+        entity_id=cancelled.id,
+        request=request,
+    )
+    return cancelled

@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -10,6 +10,7 @@ from app.models.plan import Plan
 from app.models.user import User
 from app.schemas.common import Page
 from app.schemas.plan import PlanCreate, PlanRead, PlanUpdate
+from app.services.audit import record as audit_record
 from app.services.pagination import paginate
 
 router = APIRouter(prefix="/plans", tags=["plans"])
@@ -85,11 +86,21 @@ async def update_plan(plan_id: int, payload: PlanUpdate, db: DbSession, _: Admin
 
 
 @router.delete("/{plan_id}", response_model=PlanRead)
-async def deactivate_plan(plan_id: int, db: DbSession, _: AdminUser) -> Plan:
+async def deactivate_plan(
+    plan_id: int, request: Request, db: DbSession, current: AdminUser
+) -> Plan:
     """Soft-delete a plan: it stays readable for historical memberships."""
     plan = await _get_plan_or_404(db, plan_id)
     if plan.is_active:
         plan.is_active = False
         await db.commit()
         await db.refresh(plan)
+        await audit_record(
+            db,
+            actor_id=current.id,
+            action="plan.deactivated",
+            entity_type="plan",
+            entity_id=plan.id,
+            request=request,
+        )
     return plan

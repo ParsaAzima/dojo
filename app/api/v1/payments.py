@@ -1,7 +1,7 @@
 from datetime import date, datetime, time, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,6 +13,7 @@ from app.models.payment import Payment
 from app.models.user import User
 from app.schemas.common import Page
 from app.schemas.payment import PaymentCreate, PaymentRead
+from app.services.audit import record as audit_record
 from app.services.pagination import paginate
 from app.services.payments import create_payment, mark_paid, refund_payment
 
@@ -106,11 +107,23 @@ async def complete_payment(payment_id: int, db: DbSession, _: Finance) -> Paymen
 
 
 @router.post("/{payment_id}/refund", response_model=PaymentRead)
-async def refund(payment_id: int, db: DbSession, _: AdminUser) -> Payment:
+async def refund(
+    payment_id: int, request: Request, db: DbSession, current: AdminUser
+) -> Payment:
     payment = await _get_payment_or_404(db, payment_id)
     if payment.status is not PaymentStatus.PAID:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Only paid payments can be refunded (current: {payment.status})",
         )
-    return await refund_payment(db, payment)
+    refunded = await refund_payment(db, payment)
+    await audit_record(
+        db,
+        actor_id=current.id,
+        action="payment.refund",
+        entity_type="payment",
+        entity_id=refunded.id,
+        detail=f"Amount {refunded.amount}",
+        request=request,
+    )
+    return refunded
