@@ -57,7 +57,7 @@ Legend: `[x]` done · `[ ]` todo
 
 - [x] `GET /api/v1/dashboard/summary` (members, check-ins today, revenue, expiring)
 - [x] Seed script with demo data
-- [ ] Alembic migrations
+- [x] Alembic migrations
 - [ ] Dockerfile + docker-compose (API + DB volume)
 - [ ] CI workflow (lint + tests)
 
