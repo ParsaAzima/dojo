@@ -3,15 +3,21 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 
+from app.core.config import settings
 from app.core.deps import ActiveUser, DbSession
 from app.core.security import hash_password
 from app.models.enums import Role, TokenPurpose
 from app.models.user import User
-from app.schemas.account import AcceptInviteRequest
+from app.schemas.account import (
+    AcceptInviteRequest,
+    PasswordResetAccepted,
+    PasswordResetComplete,
+    PasswordResetRequest,
+)
 from app.schemas.auth import ChangePasswordRequest, LoginRequest, RefreshRequest, Token
 from app.schemas.common import Message
 from app.schemas.user import UserRead
-from app.services.accounts import consume_token
+from app.services.accounts import consume_token, issue_token
 from app.services.login_throttle import (
     clear_failures,
     register_failure,
@@ -21,9 +27,10 @@ from app.services.tokens import (
     TokenPairError,
     issue_token_pair,
     logout_user,
+    revoke_all_refresh_tokens,
     rotate_refresh_token,
 )
-from app.services.users import authenticate_user, change_password
+from app.services.users import authenticate_user, change_password, get_user_by_email
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -107,6 +114,54 @@ async def refresh(payload: RefreshRequest, db: DbSession, request: Request) -> T
 @router.get("/me", response_model=UserRead, summary="Current authenticated user")
 async def read_me(user: ActiveUser) -> User:
     return user
+
+
+@router.post(
+    "/forgot-password",
+    response_model=PasswordResetAccepted,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Request a password reset link",
+)
+async def forgot_password(
+    payload: PasswordResetRequest, db: DbSession
+) -> PasswordResetAccepted:
+    detail = "If an account exists for this email, a reset link has been sent"
+    user = await get_user_by_email(db, payload.email)
+
+    token: str | None = None
+    expires_at = None
+    if user is not None and user.is_active:
+        token, expires_at = await issue_token(
+            db, user, TokenPurpose.PASSWORD_RESET, settings.reset_expire_hours
+        )
+
+    # Until transactional email exists, development builds return the token.
+    exposed = token if not settings.is_production else None
+    return PasswordResetAccepted(
+        detail=detail,
+        reset_token=exposed,
+        expires_at=expires_at if exposed else None,
+    )
+
+
+@router.post(
+    "/reset-password",
+    response_model=Message,
+    summary="Set a new password with a reset token",
+)
+async def reset_password(payload: PasswordResetComplete, db: DbSession) -> Message:
+    user = await consume_token(db, payload.token, TokenPurpose.PASSWORD_RESET)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Reset link is invalid or has expired",
+        )
+
+    user.hashed_password = hash_password(payload.new_password)
+    user.token_version += 1
+    await revoke_all_refresh_tokens(db, user.id, commit=False)
+    await db.commit()
+    return Message(detail="Password has been reset; please sign in")
 
 
 @router.post(

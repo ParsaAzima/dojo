@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, EmailStr, Field
 
 
 class InviteRead(BaseModel):
@@ -14,7 +14,7 @@ class AcceptInviteRequest(BaseModel):
 
 
 class PasswordResetRequest(BaseModel):
-    email: str = Field(min_length=3, max_length=255)
+    email: EmailStr
 
 
 class PasswordResetAccepted(BaseModel):
