@@ -16,6 +16,28 @@ class MembershipCreate(BaseModel):
     notes: str | None = Field(default=None, max_length=2000)
 
 
+class MembershipFreezeCreate(BaseModel):
+    days: int = Field(ge=1, le=180, description="Calendar days to pause the membership")
+    reason: str | None = Field(default=None, max_length=500)
+    start_date: date | None = Field(
+        default=None, description="Defaults to today; cannot be in the past"
+    )
+
+
+class MembershipFreezeRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    membership_id: int
+    start_date: date
+    end_date: date
+    days: int
+    reason: str | None
+    cancelled_on: date | None
+    used_days: int
+    created_at: datetime
+
+
 class MembershipRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -31,3 +53,4 @@ class MembershipRead(BaseModel):
     created_at: datetime
     member: MemberRead
     plan: PlanRead
+    freezes: list[MembershipFreezeRead] = []

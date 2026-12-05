@@ -28,7 +28,11 @@ from app.services.bookings import (
     get_booking,
     set_booking_status,
 )
-from app.services.memberships import expire_stale_memberships, get_active_membership
+from app.services.memberships import (
+    expire_stale_memberships,
+    get_active_membership,
+    get_current_membership,
+)
 from app.services.pagination import paginate
 from app.services.pdf import payment_receipt_pdf
 from app.services.waitlist import cancel_waitlist_entry, join_waitlist
@@ -49,7 +53,7 @@ async def my_profile(db: DbSession, user: MemberUser) -> Member:
 @router.get("/membership", response_model=MembershipRead, summary="My current membership")
 async def my_membership(db: DbSession, user: MemberUser) -> Membership:
     await expire_stale_memberships(db)
-    membership = await get_active_membership(db, user.member_id)
+    membership = await get_current_membership(db, user.member_id)
     if membership is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="No active membership"

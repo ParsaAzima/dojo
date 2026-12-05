@@ -21,7 +21,7 @@ from app.models.gym_class import (
 )
 from app.models.login_attempt import LoginAttempt
 from app.models.member import Member
-from app.models.membership import Membership
+from app.models.membership import Membership, MembershipFreeze
 from app.models.notification import Notification
 from app.models.payment import Payment
 from app.models.plan import Plan
@@ -39,6 +39,7 @@ __all__ = [
     "LoginAttempt",
     "Member",
     "Membership",
+    "MembershipFreeze",
     "MembershipStatus",
     "MemberStatus",
     "Notification",

@@ -9,17 +9,25 @@ from app.core.deps import DbSession, require_roles
 from app.core.utils import utc_today
 from app.models.enums import MembershipStatus, MemberStatus, Role
 from app.models.member import Member
-from app.models.membership import Membership
+from app.models.membership import Membership, MembershipFreeze
 from app.models.plan import Plan
 from app.models.user import User
 from app.schemas.common import Page
-from app.schemas.membership import MembershipCreate, MembershipRead
+from app.schemas.membership import (
+    MembershipCreate,
+    MembershipFreezeCreate,
+    MembershipFreezeRead,
+    MembershipRead,
+)
 from app.services.audit import record as audit_record
 from app.services.memberships import (
+    MembershipStateError,
     cancel_membership,
     create_membership,
     expire_stale_memberships,
     find_overlapping_membership,
+    freeze_membership,
+    unfreeze_membership,
 )
 from app.services.pagination import paginate
 
@@ -139,3 +147,73 @@ async def cancel(
         request=request,
     )
     return cancelled
+
+
+@router.get("/{membership_id}/freezes", response_model=list[MembershipFreezeRead])
+async def list_freezes(
+    membership_id: int, db: DbSession, _: Staff
+) -> list[MembershipFreeze]:
+    membership = await _get_membership_or_404(db, membership_id)
+    return list(membership.freezes)
+
+
+@router.post(
+    "/{membership_id}/freeze",
+    response_model=MembershipFreezeRead,
+    status_code=status.HTTP_201_CREATED,
+)
+async def freeze(
+    membership_id: int,
+    payload: MembershipFreezeCreate,
+    request: Request,
+    db: DbSession,
+    current: FrontDesk,
+) -> MembershipFreeze:
+    """Pause a membership and extend its end date by the frozen days."""
+    membership = await _get_membership_or_404(db, membership_id)
+    try:
+        freeze = await freeze_membership(
+            db,
+            membership,
+            days=payload.days,
+            reason=payload.reason,
+            start_date=payload.start_date,
+        )
+    except MembershipStateError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
+
+    await audit_record(
+        db,
+        actor_id=current.id,
+        action="membership.freeze",
+        entity_type="membership",
+        entity_id=membership.id,
+        request=request,
+    )
+    return freeze
+
+
+@router.post("/{membership_id}/unfreeze", response_model=MembershipRead)
+async def unfreeze(
+    membership_id: int, request: Request, db: DbSession, current: FrontDesk
+) -> Membership:
+    """Resume a frozen membership and shorten the paused period if unused."""
+    membership = await _get_membership_or_404(db, membership_id)
+    try:
+        resumed = await unfreeze_membership(db, membership)
+    except MembershipStateError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
+
+    await audit_record(
+        db,
+        actor_id=current.id,
+        action="membership.unfreeze",
+        entity_type="membership",
+        entity_id=resumed.id,
+        request=request,
+    )
+    return resumed

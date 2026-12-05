@@ -127,7 +127,7 @@ async def enqueue_membership_reminders(
 
     result = await db.execute(
         select(Membership).where(
-            Membership.status == MembershipStatus.ACTIVE,
+            Membership.status.in_((MembershipStatus.ACTIVE, MembershipStatus.FROZEN)),
             Membership.end_date.in_(list(windows)),
         )
     )
