@@ -1,6 +1,9 @@
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEFAULT_SECRET_KEY = "dev-insecure-secret-key-change-me-in-production"
 
 
 class Settings(BaseSettings):
@@ -19,7 +22,7 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
 
     # Security
-    secret_key: str = "dev-insecure-secret-key-change-me-in-production"
+    secret_key: str = DEFAULT_SECRET_KEY
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 14
 
@@ -34,6 +37,21 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.env.lower() == "production"
+
+    @model_validator(mode="after")
+    def enforce_production_safety(self) -> "Settings":
+        """Fail fast instead of silently shipping an insecure deployment."""
+        if self.is_production:
+            if self.secret_key == DEFAULT_SECRET_KEY:
+                raise ValueError(
+                    "DOJO_SECRET_KEY must be changed before running in production"
+                )
+            if self.auto_create_tables:
+                raise ValueError(
+                    "DOJO_AUTO_CREATE_TABLES must be false in production; "
+                    "manage the schema with Alembic"
+                )
+        return self
 
 
 @lru_cache

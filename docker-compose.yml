@@ -8,6 +8,7 @@ services:
       DOJO_SECRET_KEY: ${DOJO_SECRET_KEY:-please-change-this-secret-in-production}
       DOJO_DATABASE_URL: sqlite+aiosqlite:////data/dojo.db
       DOJO_CLUB_NAME: ${DOJO_CLUB_NAME:-Dojo}
+      DOJO_AUTO_CREATE_TABLES: "false"
     volumes:
       - dojo-data:/data
     healthcheck:
