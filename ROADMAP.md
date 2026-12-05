@@ -44,9 +44,9 @@ Legend: `[x]` done · `[ ]` todo
 
 ## Phase 5 — Check-ins
 
-- [ ] `CheckIn` model and check-in endpoint
-- [ ] Validate member is active and has a valid membership
-- [ ] Check-out endpoint and history with filters
+- [x] `CheckIn` model and check-in endpoint
+- [x] Validate member is active and has a valid membership
+- [x] Check-out endpoint and history with filters
 
 ## Phase 6 — Payments
 

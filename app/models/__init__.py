@@ -1,3 +1,4 @@
+from app.models.checkin import CheckIn
 from app.models.enums import (
     BookingStatus,
     MembershipStatus,
@@ -15,6 +16,7 @@ from app.models.user import User
 __all__ = [
     "Booking",
     "BookingStatus",
+    "CheckIn",
     "ClassSession",
     "Member",
     "Membership",
