@@ -1,4 +1,4 @@
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 from sqlalchemy import func, select
@@ -16,7 +16,11 @@ from app.models.gym_class import ClassSession
 from app.models.member import Member
 from app.models.membership import Membership
 from app.models.payment import Payment
-from app.schemas.dashboard import DashboardSummary
+from app.schemas.dashboard import (
+    DashboardComparison,
+    DashboardRange,
+    DashboardSummary,
+)
 from app.services.memberships import expire_stale_memberships
 
 
@@ -35,7 +39,51 @@ async def _sum_payments(db: AsyncSession, start: datetime, end: datetime) -> Dec
     return Decimal(str(result.scalar_one()))
 
 
-async def build_summary(db: AsyncSession) -> DashboardSummary:
+def _percent_change(current: Decimal | int, previous: Decimal | int) -> float | None:
+    """Growth relative to the previous window; ``None`` when it was empty."""
+    if previous == 0:
+        return None
+    return round(float((Decimal(current) - Decimal(previous)) / Decimal(previous) * 100), 2)
+
+
+async def _range_stats(
+    db: AsyncSession, date_from: date, date_to: date
+) -> DashboardRange:
+    start = datetime.combine(date_from, time.min)
+    end = datetime.combine(date_to + timedelta(days=1), time.min)
+    return DashboardRange(
+        date_from=date_from,
+        date_to=date_to,
+        revenue=await _sum_payments(db, start, end),
+        payments=await _count(
+            db,
+            select(Payment.id).where(
+                Payment.status == PaymentStatus.PAID,
+                Payment.paid_at >= start,
+                Payment.paid_at < end,
+            ),
+        ),
+        checkins=await _count(
+            db,
+            select(CheckIn.id).where(
+                CheckIn.checked_in_at >= start, CheckIn.checked_in_at < end
+            ),
+        ),
+        new_members=await _count(
+            db,
+            select(Member.id).where(
+                Member.joined_at >= date_from, Member.joined_at <= date_to
+            ),
+        ),
+    )
+
+
+async def build_summary(
+    db: AsyncSession,
+    *,
+    date_from: date | None = None,
+    date_to: date | None = None,
+) -> DashboardSummary:
     await expire_stale_memberships(db)
 
     now = utcnow()
@@ -92,6 +140,15 @@ async def build_summary(db: AsyncSession) -> DashboardSummary:
         ),
     )
 
+    range_to = date_to or today
+    range_from = date_from or (range_to - timedelta(days=29))
+    span = (range_to - range_from).days + 1
+    previous_to = range_from - timedelta(days=1)
+    previous_from = previous_to - timedelta(days=span - 1)
+
+    current_range = await _range_stats(db, range_from, range_to)
+    previous_range = await _range_stats(db, previous_from, previous_to)
+
     return DashboardSummary(
         club_name=settings.club_name,
         generated_at=now,
@@ -108,4 +165,17 @@ async def build_summary(db: AsyncSession) -> DashboardSummary:
         revenue_today=await _sum_payments(db, today_start, tomorrow_start),
         revenue_this_month=await _sum_payments(db, month_start, tomorrow_start),
         today=today,
+        period=DashboardComparison(
+            current=current_range,
+            previous=previous_range,
+            revenue_change_percent=_percent_change(
+                current_range.revenue, previous_range.revenue
+            ),
+            checkins_change_percent=_percent_change(
+                current_range.checkins, previous_range.checkins
+            ),
+            new_members_change_percent=_percent_change(
+                current_range.new_members, previous_range.new_members
+            ),
+        ),
     )
