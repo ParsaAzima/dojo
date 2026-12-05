@@ -1,8 +1,12 @@
+import logging
+import time
+import uuid
 from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -10,9 +14,14 @@ from app import __version__
 from app.api.router import api_router
 from app.core.config import settings
 from app.core.headers import apply_security_headers
+from app.core.health import readiness_report
+from app.core.logging import REQUEST_ID, configure_logging
+from app.core.observability import init_sentry
 from app.core.ratelimit import check_rate_limit
 from app.db.init_db import init_db
-from app.db.session import get_db
+from app.db.session import engine, get_db
+
+logger = logging.getLogger("app.request")
 
 
 @asynccontextmanager
@@ -20,9 +29,13 @@ async def lifespan(_app: FastAPI):
     if settings.auto_create_tables and not settings.is_production:
         await init_db()
     yield
+    await engine.dispose()
 
 
 def create_app() -> FastAPI:
+    configure_logging(level=settings.log_level, json_output=settings.log_json)
+    init_sentry()
+
     app = FastAPI(
         title=f"{settings.club_name} API",
         description="Gym & martial arts club management API (MVP).",
@@ -53,6 +66,36 @@ def create_app() -> FastAPI:
         apply_security_headers(response)
         return response
 
+    @app.middleware("http")
+    async def request_context_middleware(request: Request, call_next):
+        request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex
+        token = REQUEST_ID.set(request_id)
+        started = time.perf_counter()
+        status_code = 500
+        try:
+            response = await call_next(request)
+            status_code = response.status_code
+        finally:
+            duration_ms = round((time.perf_counter() - started) * 1000, 2)
+            extra = {
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "status_code": status_code,
+                "duration_ms": duration_ms,
+                "client_ip": request.client.host if request.client else None,
+            }
+            if status_code >= 500:
+                logger.error("request failed", extra=extra)
+            elif duration_ms >= settings.slow_request_ms:
+                logger.warning("slow request", extra=extra)
+            else:
+                logger.info("request", extra=extra)
+            REQUEST_ID.reset(token)
+
+        response.headers["X-Request-ID"] = request_id
+        return response
+
     @app.get("/", tags=["system"], summary="Service metadata")
     async def root() -> dict:
         return {
@@ -66,6 +109,18 @@ def create_app() -> FastAPI:
     async def health(db: Annotated[AsyncSession, Depends(get_db)]) -> dict:
         await db.execute(text("SELECT 1"))
         return {"status": "ok"}
+
+    @app.get(
+        "/health/ready",
+        tags=["system"],
+        summary="Readiness: database connectivity and Alembic revision",
+    )
+    async def ready(db: Annotated[AsyncSession, Depends(get_db)]) -> JSONResponse:
+        report = await readiness_report(db)
+        return JSONResponse(
+            status_code=200 if report["status"] == "ready" else 503,
+            content=report,
+        )
 
     return app
 

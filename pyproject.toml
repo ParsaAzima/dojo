@@ -1,6 +1,6 @@
 [project]
 name = "dojo"
-version = "0.3.0"
+version = "0.4.0"
 description = "Dojo — gym & martial arts club management API (MVP)"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -16,6 +16,9 @@ dependencies = [
     "email-validator>=2.2",
     "python-multipart>=0.0.34",
     "httpx>=0.28",
+    "asyncpg>=0.30",
+    "psycopg[binary]>=3.2",
+    "sentry-sdk>=2.19",
 ]
 
 [dependency-groups]

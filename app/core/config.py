@@ -66,10 +66,26 @@ class Settings(BaseSettings):
     smtp_starttls: bool = True
     smtp_timeout_seconds: float = 10.0
 
+    # Logging & observability
+    log_level: str = "INFO"
+    log_json: bool = True
+    slow_request_ms: int = 1000
+    sentry_dsn: str | None = None
+    sentry_traces_sample_rate: float = 0.1
+
+    # Pagination guardrail (endpoints may allow less, never more)
+    max_page_size: int = 200
+
     # Database
     database_url: str = "sqlite+aiosqlite:///./dojo.db"
     sql_echo: bool = False
     auto_create_tables: bool = True
+
+    # Connection pool (PostgreSQL only; SQLite uses its own pool)
+    db_pool_size: int = 5
+    db_max_overflow: int = 10
+    db_pool_timeout: int = 30
+    db_pool_recycle_seconds: int = 1800
 
     # CORS
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
