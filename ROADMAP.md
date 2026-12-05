@@ -58,15 +58,15 @@ Legend: `[x]` done · `[ ]` todo
 - [x] `GET /api/v1/dashboard/summary` (members, check-ins today, revenue, expiring)
 - [x] Seed script with demo data
 - [x] Alembic migrations
-- [ ] Dockerfile + docker-compose (API + DB volume)
-- [ ] CI workflow (lint + tests)
+- [x] Dockerfile + docker-compose (API + DB volume)
+- [x] CI workflow (lint + tests)
 
 ## Phase 8 — Tests & Quality
 
-- [ ] Pytest fixtures with isolated async test database
-- [ ] Auth flow tests
-- [ ] Members / plans / memberships tests
-- [ ] Bookings, check-ins, payments, dashboard tests
+- [x] Pytest fixtures with isolated async test database
+- [x] Auth flow tests
+- [x] Members / plans / memberships tests
+- [x] Bookings, check-ins, payments, dashboard tests
 
 ## Later (post-MVP)
 
