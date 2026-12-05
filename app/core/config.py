@@ -46,6 +46,10 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "DOJO_SECRET_KEY must be changed before running in production"
                 )
+            if len(self.secret_key.encode("utf-8")) < 32:
+                raise ValueError(
+                    "DOJO_SECRET_KEY must be at least 32 bytes long in production"
+                )
             if self.auto_create_tables:
                 raise ValueError(
                     "DOJO_AUTO_CREATE_TABLES must be false in production; "

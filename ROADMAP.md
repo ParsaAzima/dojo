@@ -85,7 +85,7 @@ Legend: `[x]` done · `[ ]` todo · priorities: **P0** must-have, **P1** next,
 - [x] **(P0)** `POST /auth/logout` with token revocation (`jti` denylist or `token_version` on `User`)
 - [x] **(P0)** `POST /auth/change-password` requiring the current password; revoke older sessions
 - [x] **(P0)** Production config guard: refuse to boot with the default `SECRET_KEY` or `auto_create_tables=true`
-- [ ] **(P0)** Enforce `DOJO_SECRET_KEY` length ≥ 32 bytes and fail fast in production
+- [x] **(P0)** Enforce `DOJO_SECRET_KEY` length ≥ 32 bytes and fail fast in production
 - [ ] **(P1)** Login throttling: per-email and per-IP backoff after repeated failures
 - [ ] **(P1)** Rate limiting on auth, booking and payment endpoints
 - [ ] **(P1)** Audit log table + read endpoint for sensitive actions (refund, deactivate, role change, manual status edits)

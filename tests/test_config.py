@@ -9,6 +9,15 @@ def test_production_rejects_default_secret_key() -> None:
         Settings(env="production", auto_create_tables=False)
 
 
+def test_production_rejects_short_secret_key() -> None:
+    with pytest.raises(ValidationError, match="at least 32 bytes"):
+        Settings(
+            env="production",
+            secret_key="too-short-secret",
+            auto_create_tables=False,
+        )
+
+
 def test_production_rejects_auto_create_tables() -> None:
     with pytest.raises(ValidationError, match="DOJO_AUTO_CREATE_TABLES"):
         Settings(
