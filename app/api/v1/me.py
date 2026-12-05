@@ -8,6 +8,7 @@ from app.core.config import settings
 from app.core.deps import DbSession, MemberUser
 from app.models.checkin import CheckIn
 from app.models.enums import BookingStatus, WaitlistStatus
+from app.models.family import Family
 from app.models.gym_class import Booking, ClassSession, WaitlistEntry
 from app.models.member import Member
 from app.models.membership import Membership
@@ -16,6 +17,7 @@ from app.models.payment import Payment
 from app.schemas.booking import BookingRead, MemberBookingCreate
 from app.schemas.checkin import CheckInRead
 from app.schemas.common import Page
+from app.schemas.family import FamilyRead
 from app.schemas.member import MemberRead
 from app.schemas.membership import MembershipRead
 from app.schemas.notification import MemberNotificationRead
@@ -48,6 +50,21 @@ async def my_profile(db: DbSession, user: MemberUser) -> Member:
             status_code=status.HTTP_404_NOT_FOUND, detail="Member profile not found"
         )
     return member
+
+
+@router.get("/family", response_model=FamilyRead, summary="My family billing account")
+async def my_family(db: DbSession, user: MemberUser) -> Family:
+    member = await db.get(Member, user.member_id)
+    if member is None or member.family_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="No family account"
+        )
+    family = await db.get(Family, member.family_id)
+    if family is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="No family account"
+        )
+    return family
 
 
 @router.get("/membership", response_model=MembershipRead, summary="My current membership")

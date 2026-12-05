@@ -16,6 +16,7 @@ from app.models.enums import (
     TokenPurpose,
     WaitlistStatus,
 )
+from app.models.family import Family
 from app.models.gym_class import (
     Booking,
     ClassSession,
@@ -40,6 +41,7 @@ __all__ = [
     "BookingStatus",
     "CheckIn",
     "DiscountCode",
+    "Family",
     "ClassSession",
     "ClassTemplate",
     "LoginAttempt",

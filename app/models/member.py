@@ -24,6 +24,9 @@ class Member(TimestampMixin, Base):
     branch_id: Mapped[int | None] = mapped_column(
         ForeignKey("branches.id", ondelete="SET NULL"), nullable=True, index=True
     )
+    family_id: Mapped[int | None] = mapped_column(
+        ForeignKey("families.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     status: Mapped[MemberStatus] = mapped_column(
         enum_type(MemberStatus, length=20),
         default=MemberStatus.ACTIVE,
