@@ -6,13 +6,16 @@ from app.models.enums import (
     PaymentStatus,
     Role,
 )
+from app.models.gym_class import Booking, ClassSession
 from app.models.member import Member
 from app.models.membership import Membership
 from app.models.plan import Plan
 from app.models.user import User
 
 __all__ = [
+    "Booking",
     "BookingStatus",
+    "ClassSession",
     "Member",
     "Membership",
     "MembershipStatus",

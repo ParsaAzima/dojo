@@ -37,10 +37,10 @@ Legend: `[x]` done · `[ ]` todo
 
 ## Phase 4 — Classes & Bookings
 
-- [ ] `ClassSession` model (trainer, time window, capacity)
-- [ ] CRUD for class sessions
-- [ ] Booking endpoints with capacity and duplicate checks
-- [ ] Cancel booking / mark attended
+- [x] `ClassSession` model (trainer, time window, capacity)
+- [x] CRUD for class sessions
+- [x] Booking endpoints with capacity and duplicate checks
+- [x] Cancel booking / mark attended
 
 ## Phase 5 — Check-ins
 
