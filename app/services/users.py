@@ -5,6 +5,7 @@ from app.core.security import hash_password, verify_password
 from app.models.enums import Role
 from app.models.user import User
 from app.schemas.user import UserUpdate
+from app.services.tokens import revoke_all_refresh_tokens
 
 
 async def get_user_by_email(db: AsyncSession, email: str) -> User | None:
@@ -50,3 +51,16 @@ async def authenticate_user(db: AsyncSession, email: str, password: str) -> User
     if user is None or not verify_password(password, user.hashed_password):
         return None
     return user
+
+
+async def change_password(
+    db: AsyncSession, user: User, current_password: str, new_password: str
+) -> bool:
+    """Update the password, sign out every session and return False on bad input."""
+    if not verify_password(current_password, user.hashed_password):
+        return False
+    user.hashed_password = hash_password(new_password)
+    user.token_version += 1
+    await revoke_all_refresh_tokens(db, user.id, commit=False)
+    await db.commit()
+    return True

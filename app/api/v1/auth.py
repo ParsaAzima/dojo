@@ -5,7 +5,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 
 from app.core.deps import ActiveUser, DbSession
 from app.models.user import User
-from app.schemas.auth import LoginRequest, RefreshRequest, Token
+from app.schemas.auth import ChangePasswordRequest, LoginRequest, RefreshRequest, Token
 from app.schemas.common import Message
 from app.schemas.user import UserRead
 from app.services.tokens import (
@@ -14,7 +14,7 @@ from app.services.tokens import (
     logout_user,
     rotate_refresh_token,
 )
-from app.services.users import authenticate_user
+from app.services.users import authenticate_user, change_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -89,3 +89,19 @@ async def logout(user: ActiveUser, db: DbSession) -> Message:
     """Revoke all refresh tokens and invalidate every issued access token."""
     await logout_user(db, user)
     return Message(detail="Logged out of all sessions")
+
+
+@router.post("/change-password", response_model=Message, summary="Change your password")
+async def update_password(
+    payload: ChangePasswordRequest, user: ActiveUser, db: DbSession
+) -> Message:
+    """Require the current password, then sign out every existing session."""
+    changed = await change_password(
+        db, user, payload.current_password, payload.new_password
+    )
+    if not changed:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect",
+        )
+    return Message(detail="Password updated; please sign in again")
