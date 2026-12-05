@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import __version__
 from app.api.router import api_router
 from app.core.config import settings
+from app.core.headers import apply_security_headers
 from app.core.ratelimit import check_rate_limit
 from app.db.init_db import init_db
 from app.db.session import get_db
@@ -45,6 +46,12 @@ def create_app() -> FastAPI:
         if limited is not None:
             return limited
         return await call_next(request)
+
+    @app.middleware("http")
+    async def security_headers_middleware(request: Request, call_next):
+        response = await call_next(request)
+        apply_security_headers(response)
+        return response
 
     @app.get("/", tags=["system"], summary="Service metadata")
     async def root() -> dict:
