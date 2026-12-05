@@ -17,7 +17,7 @@ Legend: `[x]` done · `[ ]` todo · priorities: **P0** must-have, **P1** next,
 | v0.4.0  | Reporting & production       | Phase 12 + database/backup work in Phase 13  |
 | v0.5.0  | Gym features                 | Phase 14 P1: schedules, waitlists, freezes   |
 | v0.6.0  | Complete gym features        | Phase 14 P2: discounts, branches, QR, 1:1, avatars, families |
-| v1.0.0  | Developer experience         | Phase 15: coverage, typing, tooling          |
+| v1.0.0  | Developer experience         | Phase 15: coverage, typing, tooling (shipped) |
 
 ## Phase 0 — Foundation
 
@@ -153,14 +153,14 @@ Legend: `[x]` done · `[ ]` todo · priorities: **P0** must-have, **P1** next,
 
 ## Phase 15 — Developer experience & quality
 
-- [ ] **(P1)** Enforce coverage threshold (≥ 85%) in CI
-- [ ] **(P1)** `mypy`/`pyright` strict mode for `app/`
-- [ ] **(P1)** Pre-commit hooks (Ruff lint + format, fast tests)
-- [ ] **(P1)** `Makefile`/`justfile` for `dev`, `test`, `lint`, `migrate`, `seed`
-- [ ] **(P2)** Standard error envelope + OpenAI request/response examples
-- [ ] **(P2)** CHANGELOG generated with git-cliff
-- [ ] **(P2)** Load smoke test (k6/locust) for booking and check-in endpoints
-- [ ] **(P2)** Coverage badge and dependency-update automation
+- [x] **(P1)** Enforce coverage threshold (≥ 85%) in CI
+- [x] **(P1)** `mypy`/`pyright` strict mode for `app/`
+- [x] **(P1)** Pre-commit hooks (Ruff lint + format, fast tests)
+- [x] **(P1)** `Makefile`/`justfile` for `dev`, `test`, `lint`, `migrate`, `seed`
+- [x] **(P2)** Standard error envelope + OpenAPI request/response examples
+- [x] **(P2)** CHANGELOG generated with git-cliff
+- [x] **(P2)** Load smoke test for booking and check-in endpoints
+- [x] **(P2)** Coverage badge and dependency-update automation
 
 ## Technical debt & known gaps
 

@@ -1,12 +1,16 @@
 # Dojo — Gym & Club Management API
 
+![coverage](https://img.shields.io/badge/coverage-96%25-brightgreen)
+![typing: mypy strict](https://img.shields.io/badge/typing-mypy%20strict-blue)
+![tests](https://img.shields.io/badge/tests-216%20passing-brightgreen)
+
 A pragmatic, production-shaped **MVP REST API** for managing a gym / martial
 arts club. Built with **FastAPI**, **SQLAlchemy 2 (async)** and **SQLite** by
 default, so it runs anywhere with a single command.
 
-> Status: v0.6.0 — the full gym feature set is shipped (recurring schedules,
-> waitlists, freezes, discounts, branches, QR check-in, 1:1 sessions, avatars
-> and family billing); see [ROADMAP.md](ROADMAP.md) for what is next.
+> Status: v1.0.0 — the full gym feature set plus the developer-experience
+> hardening are shipped (strict typing, a coverage gate, pre-commit hooks,
+> a Makefile and a changelog); see [ROADMAP.md](ROADMAP.md).
 
 ## Features
 
@@ -342,12 +346,52 @@ tests/               # pytest suite
 ## Development
 
 ```bash
-uv run ruff check app scripts tests   # lint
-uv run pytest -q                      # 190 tests
+make install        # uv sync
+make dev            # uvicorn on http://127.0.0.1:8000 with reload
+make test           # full suite with the coverage gate (95%+)
+make test-fast      # quick subset used by the pre-push hook
+make lint           # ruff check + ruff format --check
+make format         # ruff format + fix
+make typecheck      # mypy --strict on app/
+make migrate        # alembic upgrade head
+make seed           # demo data
+make check          # lint + typecheck + tests
+```
+
+Without `make` (for example on Windows without GNU Make), the individual
+commands are `uv run ruff check app scripts tests`, `uv run ruff format --check
+app scripts tests`, `uv run mypy app`, `uv run pytest -q --cov=app`, and
+`uv run alembic upgrade head`.
+
+```bash
+uv run pre-commit install                 # Ruff on commit, fast tests on push
+uv run pre-commit run --all-files
 uv run alembic revision --autogenerate -m "change description"
 
 # drain the notification outbox (separate process, poll interval from settings)
 uv run python -m app.workers.notifications
+```
+
+Coverage is measured with the `sysmon` core (configured in `pyproject.toml`);
+the default tracer can miss awaited coroutine bodies. CI runs lint, format,
+`mypy --strict` and the coverage gate.
+
+### Load smoke test
+
+After starting a seeded server, exercise concurrent bookings or check-ins
+through the real API (creates throwaway members itself):
+
+```bash
+uv run python scripts/load_smoke.py --scenario bookings --requests 100 --concurrency 10
+uv run python scripts/load_smoke.py --scenario checkins --requests 50 --concurrency 5
+```
+
+### Changelog
+
+`CHANGELOG.md` is generated from conventional commits:
+
+```bash
+git-cliff -o CHANGELOG.md
 ```
 
 ## Docker
