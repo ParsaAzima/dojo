@@ -4,20 +4,24 @@ A pragmatic, production-shaped **MVP REST API** for managing a gym / martial
 arts club. Built with **FastAPI**, **SQLAlchemy 2 (async)** and **SQLite** by
 default, so it runs anywhere with a single command.
 
-> Status: MVP complete — see [ROADMAP.md](ROADMAP.md) for what shipped and what
-> comes next.
+> Status: v0.3.0 — self-service member accounts shipped; see
+> [ROADMAP.md](ROADMAP.md) for what is next.
 
-## Features (MVP)
+## Features
 
-- JWT authentication with role-based access (`admin`, `trainer`, `receptionist`)
+- JWT authentication with role-based access (`admin`, `trainer`, `receptionist`,
+  `member`), refresh-token rotation, logout and password reset
 - Member registry with search, filters, pagination and soft deactivation
 - Membership plans + subscriptions with automatic end-date calculation,
   overlap protection and automatic expiry
 - Class scheduling and capacity-aware bookings (book / cancel / attend / no-show)
 - Front-desk check-in / check-out with membership and session-limit validation
-- Payment records (cash / card / online), completion and refunds
+- Payment records (cash / card / online), completion, refunds and receipts
+- Member self-service: profile, membership, visit/payment/booking history,
+  class booking and receipt download
 - Dashboard summary for the front desk
-- Alembic migrations, Docker deployment, CI and a 42-test pytest suite
+- Hardening: per-IP rate limiting, login throttling, audit log, security headers
+- Alembic migrations, Docker deployment, CI and a 99-test pytest suite
 - Seed script with realistic demo data
 
 ## Tech stack
@@ -69,15 +73,22 @@ All routes are prefixed with `/api/v1`.
 
 ### Auth & staff
 
-| Method | Path                  | Access | Description                        |
-| ------ | --------------------- | ------ | ---------------------------------- |
-| POST   | `/auth/login`         | public | JSON login, returns a bearer token |
-| POST   | `/auth/token`         | public | OAuth2 form login (Swagger)        |
-| GET    | `/auth/me`            | staff  | Current authenticated user         |
-| POST   | `/users`              | admin  | Create a staff account             |
-| GET    | `/users`              | admin  | List / search staff                |
-| GET    | `/users/{id}`         | admin  | Get a staff account                |
-| PATCH  | `/users/{id}`         | admin  | Update role / name / active state  |
+| Method | Path                     | Access | Description                             |
+| ------ | ------------------------ | ------ | --------------------------------------- |
+| POST   | `/auth/login`            | public | JSON login, returns an access + refresh pair |
+| POST   | `/auth/token`            | public | OAuth2 form login (Swagger)             |
+| POST   | `/auth/refresh`          | public | Rotate a refresh token                  |
+| POST   | `/auth/accept-invite`    | public | Activate a member account               |
+| POST   | `/auth/forgot-password`  | public | Request a password reset link           |
+| POST   | `/auth/reset-password`   | public | Set a new password with the token       |
+| GET    | `/auth/me`               | any    | Current authenticated account           |
+| POST   | `/auth/logout`           | any    | Revoke all sessions for the account     |
+| POST   | `/auth/change-password`  | any    | Change password, revoke other sessions  |
+| POST   | `/users`                 | admin  | Create a staff account                  |
+| GET    | `/users`                 | admin  | List / search staff                     |
+| GET    | `/users/{id}`            | admin  | Get a staff account                     |
+| PATCH  | `/users/{id}`            | admin  | Update role / name / active state       |
+| GET    | `/audit-logs`            | admin  | Read the sensitive-action audit trail   |
 
 ### Members, plans, memberships
 
@@ -88,6 +99,7 @@ All routes are prefixed with `/api/v1`.
 | GET    | `/members/{id}`              | staff                  | Member details                      |
 | PATCH  | `/members/{id}`              | admin, receptionist    | Update member                       |
 | DELETE | `/members/{id}`              | admin, receptionist    | Soft-deactivate a member            |
+| POST   | `/members/{id}/invite`       | admin, receptionist    | Invite the member to self-service   |
 | POST   | `/plans`                     | admin                  | Create a plan                       |
 | GET    | `/plans`                     | staff                  | List plans                          |
 | GET    | `/plans/{id}`                | staff                  | Plan details                        |
@@ -129,6 +141,19 @@ All routes are prefixed with `/api/v1`.
 | POST   | `/payments/{id}/refund` | admin               | Refund a paid payment           |
 | GET    | `/dashboard/summary`    | staff               | Front-desk KPIs and revenue     |
 
+### Member self-service (member accounts)
+
+| Method | Path                              | Description                        |
+| ------ | --------------------------------- | ---------------------------------- |
+| GET    | `/me/profile`                     | My member profile                  |
+| GET    | `/me/membership`                  | My active membership               |
+| GET    | `/me/checkins`                    | My visit history                   |
+| GET    | `/me/payments`                    | My payments                        |
+| GET    | `/me/payments/{id}/receipt`       | Download a receipt (`text/plain`)  |
+| GET    | `/me/bookings`                    | My class bookings                  |
+| POST   | `/me/bookings`                    | Book a class (needs a membership)  |
+| POST   | `/me/bookings/{id}/cancel`        | Cancel my booking                  |
+
 ## Behaviour notes
 
 - **Timestamps** are handled in UTC. SQLite stores them without timezone info,
@@ -139,11 +164,27 @@ All routes are prefixed with `/api/v1`.
   automatically when their end date passes.
 - **Bookings** require an active member and enforce class capacity. Re-booking a
   cancelled seat reuses the existing record instead of creating a duplicate.
+  Member self-service booking additionally requires an active membership.
 - **Check-ins** require an active membership; when a plan defines
   `sessions_limit`, each check-in consumes one session.
+- **Tokens**: access tokens are short-lived (30 min) and carry a key id; refresh
+  tokens rotate on every use and reusing a rotated token revokes the family.
+  Logout, password change and reset bump `token_version`, invalidating every
+  outstanding access token.
+- **Login throttling** locks an email or IP for a while after repeated failures;
+  **rate limiting** caps auth and write requests per IP per minute.
+- **Member accounts** are created only through `POST /members/{id}/invite` and
+  activated with `POST /auth/accept-invite`; member tokens cannot reach staff
+  endpoints and vice versa.
+- **Invite/reset links** are stored hashed and are single-use. While there is no
+  email worker yet, development builds return the reset token in the response;
+  production builds never do.
+- **Sensitive staff actions** (refunds, deactivations, role changes, membership
+  and class cancellations, invites) are written to an append-only audit log.
 - **Schema management**: for convenience the app creates missing tables in
-  development. Production deployments should set
-  `DOJO_AUTO_CREATE_TABLES=false` and rely on `alembic upgrade head`.
+  development. Production deployments must set
+  `DOJO_AUTO_CREATE_TABLES=false` and rely on `alembic upgrade head`; startup
+  refuses an insecure production configuration.
 
 ## Project layout
 
@@ -165,7 +206,7 @@ tests/               # pytest suite
 
 ```bash
 uv run ruff check app scripts tests   # lint
-uv run pytest -q                      # 42 tests
+uv run pytest -q                      # 99 tests
 uv run alembic revision --autogenerate -m "change description"
 ```
 
