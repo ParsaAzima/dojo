@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     secret_key: str = DEFAULT_SECRET_KEY
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 14
+    login_max_attempts: int = 5
+    login_window_minutes: int = 15
+    login_lockout_minutes: int = 15
 
     # Database
     database_url: str = "sqlite+aiosqlite:///./dojo.db"

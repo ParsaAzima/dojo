@@ -8,6 +8,11 @@ from app.models.user import User
 from app.schemas.auth import ChangePasswordRequest, LoginRequest, RefreshRequest, Token
 from app.schemas.common import Message
 from app.schemas.user import UserRead
+from app.services.login_throttle import (
+    clear_failures,
+    register_failure,
+    seconds_until_unlocked,
+)
 from app.services.tokens import (
     TokenPairError,
     issue_token_pair,
@@ -28,8 +33,23 @@ def _request_meta(request: Request) -> tuple[str | None, str | None]:
 async def _login(
     db: DbSession, email: str, password: str, request: Request
 ) -> Token:
+    user_agent, ip_address = _request_meta(request)
+
+    locked_for = await seconds_until_unlocked(db, email, ip_address)
+    if locked_for:
+        minutes = max(1, round(locked_for / 60))
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=(
+                "Too many failed login attempts. "
+                f"Try again in about {minutes} minute(s)."
+            ),
+            headers={"Retry-After": str(locked_for)},
+        )
+
     user = await authenticate_user(db, email, password)
     if user is None:
+        await register_failure(db, email, ip_address)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",
@@ -39,7 +59,8 @@ async def _login(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="Account is disabled"
         )
-    user_agent, ip_address = _request_meta(request)
+
+    await clear_failures(db, email, ip_address)
     token, _ = await issue_token_pair(
         db, user, user_agent=user_agent, ip_address=ip_address
     )

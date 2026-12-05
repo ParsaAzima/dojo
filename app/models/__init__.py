@@ -8,6 +8,7 @@ from app.models.enums import (
     Role,
 )
 from app.models.gym_class import Booking, ClassSession
+from app.models.login_attempt import LoginAttempt
 from app.models.member import Member
 from app.models.membership import Membership
 from app.models.payment import Payment
@@ -20,6 +21,7 @@ __all__ = [
     "BookingStatus",
     "CheckIn",
     "ClassSession",
+    "LoginAttempt",
     "Member",
     "Membership",
     "MembershipStatus",
