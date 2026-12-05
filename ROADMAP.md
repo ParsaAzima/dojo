@@ -11,8 +11,8 @@ Legend: `[x]` done · `[ ]` todo
 - [x] Initialize Git repository with `main` branch
 - [x] Bootstrap `uv` project (`pyproject.toml`, dev dependencies, Ruff, pytest config)
 - [x] Add `.gitignore` and project documentation skeleton
-- [ ] Configure settings via `pydantic-settings` and `.env`
-- [ ] Set up async SQLAlchemy engine/session and declarative base
+- [x] Configure settings via `pydantic-settings` and `.env`
+- [x] Set up async SQLAlchemy engine/session and declarative base
 
 ## Phase 1 — Authentication & Users
 
