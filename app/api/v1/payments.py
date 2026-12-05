@@ -1,10 +1,11 @@
 from datetime import date, datetime, time, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.deps import DbSession, require_roles
 from app.models.enums import PaymentMethod, PaymentStatus, Role
 from app.models.member import Member
@@ -16,6 +17,7 @@ from app.schemas.payment import PaymentCreate, PaymentRead
 from app.services.audit import record as audit_record
 from app.services.pagination import paginate
 from app.services.payments import create_payment, mark_paid, refund_payment
+from app.services.pdf import payment_receipt_pdf
 
 router = APIRouter(prefix="/payments", tags=["payments"])
 
@@ -93,6 +95,21 @@ async def list_payments(
 @router.get("/{payment_id}", response_model=PaymentRead)
 async def get_payment(payment_id: int, db: DbSession, _: Finance) -> Payment:
     return await _get_payment_or_404(db, payment_id)
+
+
+@router.get("/{payment_id}/receipt.pdf", summary="Download a payment receipt as PDF")
+async def receipt_pdf(payment_id: int, db: DbSession, _: Finance) -> Response:
+    payment = await _get_payment_or_404(db, payment_id)
+    content = payment_receipt_pdf(
+        club_name=settings.club_name, payment=payment, member=payment.member
+    )
+    return Response(
+        content=content,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="receipt-{payment.id}.pdf"'
+        },
+    )
 
 
 @router.post("/{payment_id}/pay", response_model=PaymentRead)

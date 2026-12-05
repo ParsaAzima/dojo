@@ -1,6 +1,6 @@
 """Self-service endpoints available to member accounts."""
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 from fastapi.responses import PlainTextResponse
 from sqlalchemy import func, select
 
@@ -29,6 +29,7 @@ from app.services.bookings import (
 )
 from app.services.memberships import expire_stale_memberships, get_active_membership
 from app.services.pagination import paginate
+from app.services.pdf import payment_receipt_pdf
 
 router = APIRouter(prefix="/me", tags=["me"])
 
@@ -152,6 +153,33 @@ async def payment_receipt(
         "\n".join(lines) + "\n",
         headers={
             "Content-Disposition": f'attachment; filename="receipt-{payment.id}.txt"'
+        },
+    )
+
+
+@router.get(
+    "/payments/{payment_id}/receipt.pdf",
+    response_class=Response,
+    summary="Download my payment receipt as PDF",
+)
+async def my_payment_receipt_pdf(
+    payment_id: int, db: DbSession, user: MemberUser
+) -> Response:
+    payment = await db.get(Payment, payment_id)
+    if payment is None or payment.member_id != user.member_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Payment not found"
+        )
+
+    member = await db.get(Member, user.member_id)
+    content = payment_receipt_pdf(
+        club_name=settings.club_name, payment=payment, member=member
+    )
+    return Response(
+        content=content,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="receipt-{payment.id}.pdf"'
         },
     )
 
