@@ -4,17 +4,20 @@ A pragmatic, production-shaped **MVP REST API** for managing a gym / martial
 arts club. Built with **FastAPI**, **SQLAlchemy 2 (async)** and **SQLite** by
 default, so it runs anywhere with a single command.
 
-> Status: MVP under active development — see [ROADMAP.md](ROADMAP.md).
+> Status: MVP complete — see [ROADMAP.md](ROADMAP.md) for what shipped and what
+> comes next.
 
 ## Features (MVP)
 
 - JWT authentication with role-based access (`admin`, `trainer`, `receptionist`)
-- Member registry with search, filters and pagination
-- Membership plans + subscriptions with automatic end-date calculation
-- Class scheduling and capacity-aware bookings
-- Front-desk check-in / check-out with membership validation
-- Payment records (cash / card / online) and refunds
+- Member registry with search, filters, pagination and soft deactivation
+- Membership plans + subscriptions with automatic end-date calculation,
+  overlap protection and automatic expiry
+- Class scheduling and capacity-aware bookings (book / cancel / attend / no-show)
+- Front-desk check-in / check-out with membership and session-limit validation
+- Payment records (cash / card / online), completion and refunds
 - Dashboard summary for the front desk
+- Alembic migrations, Docker deployment, CI and a 42-test pytest suite
 - Seed script with realistic demo data
 
 ## Tech stack
@@ -47,28 +50,111 @@ uv run python -m scripts.seed
 uv run uvicorn app.main:app --reload
 ```
 
-Open <http://127.0.0.1:8000/docs> for the interactive Swagger UI.
+Open <http://127.0.0.1:8000/docs> for the interactive Swagger UI (use the
+**Authorize** button with the demo credentials below).
 
 Demo credentials created by the seed script:
 
-| Email               | Password    | Role        |
-| ------------------- | ----------- | ----------- |
-| admin@dojo.example.com    | `admin12345`| admin       |
-| coach@dojo.example.com    | `coach12345`| trainer     |
-| desk@dojo.example.com     | `desk12345` | receptionist|
+| Email                  | Password     | Role         |
+| ---------------------- | ------------ | ------------ |
+| `admin@dojo.example.com` | `admin12345` | admin        |
+| `coach@dojo.example.com` | `coach12345` | trainer      |
+| `desk@dojo.example.com`  | `desk12345`  | receptionist |
 
-> ⚠️ Change the demo credentials and `SECRET_KEY` before any real deployment.
+> ⚠️ Change the demo credentials and `DOJO_SECRET_KEY` before any real deployment.
+
+## API overview
+
+All routes are prefixed with `/api/v1`.
+
+### Auth & staff
+
+| Method | Path                  | Access | Description                        |
+| ------ | --------------------- | ------ | ---------------------------------- |
+| POST   | `/auth/login`         | public | JSON login, returns a bearer token |
+| POST   | `/auth/token`         | public | OAuth2 form login (Swagger)        |
+| GET    | `/auth/me`            | staff  | Current authenticated user         |
+| POST   | `/users`              | admin  | Create a staff account             |
+| GET    | `/users`              | admin  | List / search staff                |
+| GET    | `/users/{id}`         | admin  | Get a staff account                |
+| PATCH  | `/users/{id}`         | admin  | Update role / name / active state  |
+
+### Members, plans, memberships
+
+| Method | Path                         | Access                 | Description                         |
+| ------ | ---------------------------- | ---------------------- | ----------------------------------- |
+| POST   | `/members`                   | admin, receptionist    | Register a member                   |
+| GET    | `/members`                   | staff                  | Search + paginate members           |
+| GET    | `/members/{id}`              | staff                  | Member details                      |
+| PATCH  | `/members/{id}`              | admin, receptionist    | Update member                       |
+| DELETE | `/members/{id}`              | admin, receptionist    | Soft-deactivate a member            |
+| POST   | `/plans`                     | admin                  | Create a plan                       |
+| GET    | `/plans`                     | staff                  | List plans                          |
+| GET    | `/plans/{id}`                | staff                  | Plan details                        |
+| PATCH  | `/plans/{id}`                | admin                  | Update a plan                       |
+| DELETE | `/plans/{id}`                | admin                  | Deactivate a plan                   |
+| POST   | `/memberships`               | admin, receptionist    | Sell a plan / open a subscription   |
+| GET    | `/memberships`               | staff                  | List, filter by member / status     |
+| GET    | `/memberships/{id}`          | staff                  | Membership details                  |
+| POST   | `/memberships/{id}/cancel`   | admin, receptionist    | Cancel an active membership         |
+
+### Classes, bookings, check-ins
+
+| Method | Path                                | Access              | Description                          |
+| ------ | ----------------------------------- | ------------------- | ------------------------------------ |
+| POST   | `/classes`                          | admin, trainer      | Schedule a class                     |
+| GET    | `/classes`                          | staff               | List classes (upcoming / date range) |
+| GET    | `/classes/{id}`                     | staff               | Class details + seat counts          |
+| PATCH  | `/classes/{id}`                     | admin, trainer      | Update a class                       |
+| DELETE | `/classes/{id}`                     | admin, trainer      | Cancel a class + its bookings        |
+| GET    | `/classes/{id}/bookings`            | staff               | Bookings for a class                 |
+| POST   | `/classes/{id}/bookings`            | admin, receptionist | Book a member (capacity enforced)    |
+| GET    | `/bookings`                         | staff               | List / filter bookings               |
+| POST   | `/bookings/{id}/cancel`             | admin, receptionist | Cancel a booking                     |
+| POST   | `/bookings/{id}/attend`             | staff               | Mark attended                        |
+| POST   | `/bookings/{id}/no-show`            | staff               | Mark no-show                         |
+| POST   | `/checkins`                         | admin, receptionist | Check a member in                    |
+| GET    | `/checkins`                         | staff               | Visit history with date filters      |
+| GET    | `/checkins/{id}`                    | staff               | Check-in details                     |
+| POST   | `/checkins/{id}/checkout`           | admin, receptionist | Close an open visit                  |
+
+### Payments & dashboard
+
+| Method | Path                    | Access              | Description                     |
+| ------ | ----------------------- | ------------------- | ------------------------------- |
+| POST   | `/payments`             | admin, receptionist | Record a payment                |
+| GET    | `/payments`             | admin, receptionist | List / filter payments          |
+| GET    | `/payments/{id}`        | admin, receptionist | Payment details                 |
+| POST   | `/payments/{id}/pay`    | admin, receptionist | Complete a pending payment      |
+| POST   | `/payments/{id}/refund` | admin               | Refund a paid payment           |
+| GET    | `/dashboard/summary`    | staff               | Front-desk KPIs and revenue     |
+
+## Behaviour notes
+
+- **Timestamps** are handled in UTC. SQLite stores them without timezone info,
+  so the API accepts and returns naive UTC datetimes.
+- **Members and plans are soft-deleted** (`status=inactive` / `is_active=false`)
+  so historical memberships, bookings and payments stay intact.
+- **Memberships** reject overlapping active subscriptions and are expired
+  automatically when their end date passes.
+- **Bookings** require an active member and enforce class capacity. Re-booking a
+  cancelled seat reuses the existing record instead of creating a duplicate.
+- **Check-ins** require an active membership; when a plan defines
+  `sessions_limit`, each check-in consumes one session.
+- **Schema management**: for convenience the app creates missing tables in
+  development. Production deployments should set
+  `DOJO_AUTO_CREATE_TABLES=false` and rely on `alembic upgrade head`.
 
 ## Project layout
 
 ```
 app/
-├── api/v1/          # HTTP routers (auth, members, plans, …)
+├── api/v1/          # HTTP routers (auth, members, plans, classes, …)
 ├── core/            # config, security, dependencies
 ├── db/              # engine, session, declarative base
 ├── models/          # SQLAlchemy models
 ├── schemas/         # Pydantic request/response schemas
-├── services/        # domain/business logic
+├── services/        # domain logic (memberships, bookings, check-ins, …)
 └── main.py          # app factory, lifespan, router wiring
 migrations/          # Alembic
 scripts/             # seed and utility scripts
@@ -78,9 +164,19 @@ tests/               # pytest suite
 ## Development
 
 ```bash
-uv run ruff check .
-uv run pytest
+uv run ruff check app scripts tests   # lint
+uv run pytest -q                      # 42 tests
+uv run alembic revision --autogenerate -m "change description"
 ```
+
+## Docker
+
+```bash
+docker compose up --build
+```
+
+The API is exposed on <http://localhost:8000> and SQLite data lives in the
+`dojo-data` volume. Migrations run automatically on container start.
 
 ## License
 
