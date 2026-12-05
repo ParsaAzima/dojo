@@ -33,11 +33,12 @@ async def get_current_user(
     try:
         payload = decode_access_token(token)
         user_id = int(payload["sub"])
-    except (TokenError, KeyError, ValueError):
+        token_version = int(payload.get("ver", 0))
+    except (TokenError, KeyError, ValueError, TypeError):
         raise CREDENTIALS_EXCEPTION from None
 
     user = await db.get(User, user_id)
-    if user is None:
+    if user is None or token_version != user.token_version:
         raise CREDENTIALS_EXCEPTION
     return user
 

@@ -36,12 +36,15 @@ def _encode(payload: dict) -> str:
     return jwt.encode(payload, settings.secret_key, algorithm=ALGORITHM)
 
 
-def create_access_token(subject: str, expires_minutes: int | None = None) -> str:
+def create_access_token(
+    subject: str, token_version: int = 0, expires_minutes: int | None = None
+) -> str:
     now = datetime.now(UTC)
     expire_minutes = expires_minutes or settings.access_token_expire_minutes
     payload = {
         "sub": subject,
         "type": "access",
+        "ver": token_version,
         "jti": uuid.uuid4().hex,
         "iat": now,
         "exp": now + timedelta(minutes=expire_minutes),

@@ -6,8 +6,14 @@ from fastapi.security import OAuth2PasswordRequestForm
 from app.core.deps import ActiveUser, DbSession
 from app.models.user import User
 from app.schemas.auth import LoginRequest, RefreshRequest, Token
+from app.schemas.common import Message
 from app.schemas.user import UserRead
-from app.services.tokens import TokenPairError, issue_token_pair, rotate_refresh_token
+from app.services.tokens import (
+    TokenPairError,
+    issue_token_pair,
+    logout_user,
+    rotate_refresh_token,
+)
 from app.services.users import authenticate_user
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -76,3 +82,10 @@ async def refresh(payload: RefreshRequest, db: DbSession, request: Request) -> T
 @router.get("/me", response_model=UserRead, summary="Current authenticated user")
 async def read_me(user: ActiveUser) -> User:
     return user
+
+
+@router.post("/logout", response_model=Message, summary="Log out of all sessions")
+async def logout(user: ActiveUser, db: DbSession) -> Message:
+    """Revoke all refresh tokens and invalidate every issued access token."""
+    await logout_user(db, user)
+    return Message(detail="Logged out of all sessions")

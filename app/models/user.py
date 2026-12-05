@@ -18,3 +18,6 @@ class User(TimestampMixin, Base):
         enum_type(Role, length=20), default=Role.RECEPTIONIST, nullable=False
     )
     is_active: Mapped[bool] = mapped_column(default=True, nullable=False)
+    token_version: Mapped[int] = mapped_column(
+        default=0, server_default="0", nullable=False
+    )

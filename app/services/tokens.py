@@ -21,10 +21,10 @@ class TokenPairError(Exception):
     """Raised when a refresh token is invalid, expired, revoked or reused."""
 
 
-def _build_token(user_id: int, jti: str) -> Token:
+def _build_token(user: User, jti: str) -> Token:
     return Token(
-        access_token=create_access_token(str(user_id)),
-        refresh_token=create_refresh_token(str(user_id), jti),
+        access_token=create_access_token(str(user.id), user.token_version),
+        refresh_token=create_refresh_token(str(user.id), jti),
         expires_in=settings.access_token_expire_minutes * 60,
         refresh_expires_in=settings.refresh_token_expire_days * 24 * 60 * 60,
     )
@@ -51,7 +51,7 @@ async def issue_token_pair(
     )
     if commit:
         await db.commit()
-    return _build_token(user.id, jti), jti
+    return _build_token(user, jti), jti
 
 
 async def revoke_all_refresh_tokens(
@@ -65,6 +65,13 @@ async def revoke_all_refresh_tokens(
     if commit:
         await db.commit()
     return result.rowcount or 0
+
+
+async def logout_user(db: AsyncSession, user: User) -> None:
+    """Invalidate every access token (via token version) and refresh token."""
+    user.token_version += 1
+    await revoke_all_refresh_tokens(db, user.id, commit=False)
+    await db.commit()
 
 
 async def rotate_refresh_token(

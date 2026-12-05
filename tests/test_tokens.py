@@ -105,3 +105,25 @@ async def test_refresh_rejected_for_deactivated_user(
         json={"refresh_token": tokens.json()["refresh_token"]},
     )
     assert refreshed.status_code == 401
+
+
+async def test_logout_invalidates_all_tokens(client: AsyncClient, admin) -> None:
+    tokens = await _login(client, admin)
+    headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+
+    assert (await client.get("/api/v1/auth/me", headers=headers)).status_code == 200
+
+    logout = await client.post("/api/v1/auth/logout", headers=headers)
+    assert logout.status_code == 200
+
+    assert (await client.get("/api/v1/auth/me", headers=headers)).status_code == 401
+
+    refreshed = await client.post(
+        "/api/v1/auth/refresh", json={"refresh_token": tokens["refresh_token"]}
+    )
+    assert refreshed.status_code == 401
+
+    # Logging in again issues tokens with the new token version.
+    again = await _login(client, admin)
+    new_headers = {"Authorization": f"Bearer {again['access_token']}"}
+    assert (await client.get("/api/v1/auth/me", headers=new_headers)).status_code == 200

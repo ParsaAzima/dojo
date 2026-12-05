@@ -82,7 +82,7 @@ Legend: `[x]` done · `[ ]` todo · priorities: **P0** must-have, **P1** next,
 ## Phase 9 — Security & account lifecycle (v0.2.0)
 
 - [x] **(P0)** Refresh tokens with rotation and `POST /auth/refresh`; shorten access-token TTL
-- [ ] **(P0)** `POST /auth/logout` with token revocation (`jti` denylist or `token_version` on `User`)
+- [x] **(P0)** `POST /auth/logout` with token revocation (`jti` denylist or `token_version` on `User`)
 - [ ] **(P0)** `POST /auth/change-password` requiring the current password; revoke older sessions
 - [ ] **(P0)** Production config guard: refuse to boot with the default `SECRET_KEY` or `auto_create_tables=true`
 - [ ] **(P0)** Enforce `DOJO_SECRET_KEY` length ≥ 32 bytes and fail fast in production
