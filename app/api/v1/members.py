@@ -1,0 +1,107 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.deps import DbSession, require_roles
+from app.models.enums import MemberStatus, Role
+from app.models.member import Member
+from app.models.user import User
+from app.schemas.common import Page
+from app.schemas.member import MemberCreate, MemberRead, MemberUpdate
+from app.services.members import create_member, update_member
+from app.services.pagination import paginate
+
+router = APIRouter(prefix="/members", tags=["members"])
+
+FrontDesk = Annotated[User, Depends(require_roles(Role.ADMIN, Role.RECEPTIONIST))]
+Staff = Annotated[User, Depends(require_roles(Role.ADMIN, Role.RECEPTIONIST, Role.TRAINER))]
+
+
+async def _get_member_or_404(db: AsyncSession, member_id: int) -> Member:
+    member = await db.get(Member, member_id)
+    if member is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
+    return member
+
+
+async def _ensure_phone_available(
+    db: AsyncSession, phone: str, *, exclude_id: int | None = None
+) -> None:
+    query = select(Member.id).where(Member.phone == phone)
+    if exclude_id is not None:
+        query = query.where(Member.id != exclude_id)
+    if (await db.execute(query)).first() is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A member with this phone number already exists",
+        )
+
+
+@router.post("", response_model=MemberRead, status_code=status.HTTP_201_CREATED)
+async def register_member(payload: MemberCreate, db: DbSession, _: FrontDesk) -> Member:
+    await _ensure_phone_available(db, payload.phone.strip())
+    return await create_member(db, payload)
+
+
+@router.get("", response_model=Page[MemberRead])
+async def list_members(
+    db: DbSession,
+    _: Staff,
+    search: str | None = Query(default=None, description="Name, phone or email"),
+    member_status: Annotated[MemberStatus | None, Query(alias="status")] = None,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=200),
+) -> Page[MemberRead]:
+    query = select(Member)
+    count_query = select(func.count()).select_from(Member)
+
+    filters = []
+    if search:
+        pattern = f"%{search.strip()}%"
+        filters.append(
+            or_(
+                Member.first_name.ilike(pattern),
+                Member.last_name.ilike(pattern),
+                Member.phone.ilike(pattern),
+                Member.email.ilike(pattern),
+            )
+        )
+    if member_status is not None:
+        filters.append(Member.status == member_status)
+
+    if filters:
+        query = query.where(*filters)
+        count_query = count_query.where(*filters)
+
+    total, items = await paginate(
+        db, query.order_by(Member.id.desc()), count_query, skip=skip, limit=limit
+    )
+    return Page(items=items, total=total, skip=skip, limit=limit)
+
+
+@router.get("/{member_id}", response_model=MemberRead)
+async def get_member(member_id: int, db: DbSession, _: Staff) -> Member:
+    return await _get_member_or_404(db, member_id)
+
+
+@router.patch("/{member_id}", response_model=MemberRead)
+async def patch_member(
+    member_id: int, payload: MemberUpdate, db: DbSession, _: FrontDesk
+) -> Member:
+    member = await _get_member_or_404(db, member_id)
+    if payload.phone is not None:
+        await _ensure_phone_available(db, payload.phone.strip(), exclude_id=member.id)
+    return await update_member(db, member, payload)
+
+
+@router.delete("/{member_id}", response_model=MemberRead)
+async def deactivate_member(member_id: int, db: DbSession, _: FrontDesk) -> Member:
+    """Soft-delete: members keep their history, they are only marked inactive."""
+    member = await _get_member_or_404(db, member_id)
+    if member.status is not MemberStatus.INACTIVE:
+        member.status = MemberStatus.INACTIVE
+        await db.commit()
+        await db.refresh(member)
+    return member

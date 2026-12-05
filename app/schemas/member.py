@@ -1,0 +1,42 @@
+from datetime import date, datetime
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, computed_field
+
+from app.models.enums import MemberStatus
+
+
+class MemberBase(BaseModel):
+    first_name: str = Field(min_length=1, max_length=80)
+    last_name: str = Field(min_length=1, max_length=80)
+    phone: str = Field(min_length=3, max_length=30)
+    email: EmailStr | None = None
+    birth_date: date | None = None
+    notes: str | None = Field(default=None, max_length=2000)
+
+
+class MemberCreate(MemberBase):
+    joined_at: date | None = None
+
+
+class MemberUpdate(BaseModel):
+    first_name: str | None = Field(default=None, min_length=1, max_length=80)
+    last_name: str | None = Field(default=None, min_length=1, max_length=80)
+    phone: str | None = Field(default=None, min_length=3, max_length=30)
+    email: EmailStr | None = None
+    birth_date: date | None = None
+    notes: str | None = Field(default=None, max_length=2000)
+    status: MemberStatus | None = None
+
+
+class MemberRead(MemberBase):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    status: MemberStatus
+    joined_at: date
+    created_at: datetime
+
+    @computed_field
+    @property
+    def full_name(self) -> str:
+        return f"{self.first_name} {self.last_name}".strip()

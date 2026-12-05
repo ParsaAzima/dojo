@@ -24,16 +24,16 @@ Legend: `[x]` done · `[ ]` todo
 
 ## Phase 2 — Members
 
-- [ ] `Member` model (contact info, status, joined date)
-- [ ] CRUD endpoints with search and pagination
-- [ ] Soft-deactivate instead of destructive delete
+- [x] `Member` model (contact info, status, joined date)
+- [x] CRUD endpoints with search and pagination
+- [x] Soft-deactivate instead of destructive delete
 
 ## Phase 3 — Plans & Memberships
 
-- [ ] `Plan` model (duration, price, session limit)
-- [ ] `Membership` model linking member ↔ plan with computed end date
-- [ ] Create / list / cancel memberships, reject overlapping active ones
-- [ ] Auto-expire memberships whose end date has passed
+- [x] `Plan` model (duration, price, session limit)
+- [x] `Membership` model linking member ↔ plan with computed end date
+- [x] Create / list / cancel memberships, reject overlapping active ones
+- [x] Auto-expire memberships whose end date has passed
 
 ## Phase 4 — Classes & Bookings
 
