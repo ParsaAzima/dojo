@@ -6,13 +6,15 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import DbSession, require_roles
+from app.core.security import TokenError
 from app.models.checkin import CheckIn
 from app.models.enums import MemberStatus, Role
 from app.models.member import Member
 from app.models.user import User
-from app.schemas.checkin import CheckInCreate, CheckInRead
+from app.schemas.checkin import CheckInCreate, CheckInRead, CheckInTokenRedeem
 from app.schemas.common import Page
 from app.services.branches import can_access_branch, scoped_branch_id
+from app.services.checkin_tokens import decode_checkin_token
 from app.services.checkins import close_checkin, create_checkin, get_open_checkin
 from app.services.memberships import expire_stale_memberships, get_active_membership
 from app.services.notifications import enqueue_welcome_after_first_checkin
@@ -33,24 +35,8 @@ async def _get_checkin_or_404(db: AsyncSession, checkin_id: int) -> CheckIn:
     return checkin
 
 
-@router.post("", response_model=CheckInRead, status_code=status.HTTP_201_CREATED)
-async def check_in(payload: CheckInCreate, db: DbSession, current: FrontDesk) -> CheckIn:
-    """Check a member in, validating their membership for today."""
-    await expire_stale_memberships(db)
-
-    member = await db.get(Member, payload.member_id)
-    if member is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
-    if member.status is not MemberStatus.ACTIVE:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Member is inactive"
-        )
-    if not can_access_branch(current, member.branch_id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Member belongs to another branch",
-        )
-
+async def _perform_checkin(db: AsyncSession, member: Member, actor: User) -> CheckIn:
+    """Apply the membership rules and record the visit."""
     if await get_open_checkin(db, member.id) is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -74,10 +60,68 @@ async def check_in(payload: CheckInCreate, db: DbSession, current: FrontDesk) ->
         )
 
     checkin = await create_checkin(
-        db, member=member, membership=membership, checked_in_by_id=current.id
+        db, member=member, membership=membership, checked_in_by_id=actor.id
     )
     await enqueue_welcome_after_first_checkin(db, member)
     return checkin
+
+
+@router.post("", response_model=CheckInRead, status_code=status.HTTP_201_CREATED)
+async def check_in(payload: CheckInCreate, db: DbSession, current: FrontDesk) -> CheckIn:
+    """Check a member in, validating their membership for today."""
+    await expire_stale_memberships(db)
+
+    member = await db.get(Member, payload.member_id)
+    if member is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
+    if member.status is not MemberStatus.ACTIVE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Member is inactive"
+        )
+    if not can_access_branch(current, member.branch_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Member belongs to another branch",
+        )
+
+    return await _perform_checkin(db, member, current)
+
+
+@router.post(
+    "/qr",
+    response_model=CheckInRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Check a member in from a signed QR token",
+)
+async def qr_check_in(
+    payload: CheckInTokenRedeem, db: DbSession, current: FrontDesk
+) -> CheckIn:
+    """Redeem a short-lived member token at the front desk."""
+    try:
+        member_id = decode_checkin_token(payload.token)
+    except TokenError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired check-in token",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
+
+    await expire_stale_memberships(db)
+
+    member = await db.get(Member, member_id)
+    if member is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
+    if member.status is not MemberStatus.ACTIVE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Member is inactive"
+        )
+    if not can_access_branch(current, member.branch_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Member belongs to another branch",
+        )
+
+    return await _perform_checkin(db, member, current)
 
 
 @router.get("", response_model=Page[CheckInRead])

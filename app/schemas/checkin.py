@@ -9,6 +9,15 @@ class CheckInCreate(BaseModel):
     member_id: int = Field(gt=0)
 
 
+class CheckInTokenRead(BaseModel):
+    token: str
+    expires_at: datetime
+
+
+class CheckInTokenRedeem(BaseModel):
+    token: str = Field(min_length=10, max_length=2000)
+
+
 class CheckInRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

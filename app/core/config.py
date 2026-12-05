@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     login_lockout_minutes: int = 15
     invite_expire_hours: int = 72
     reset_expire_hours: int = 2
+    checkin_token_ttl_seconds: int = 120
 
     # Rate limiting (per client IP, per minute)
     rate_limit_enabled: bool = True

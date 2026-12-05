@@ -10,6 +10,7 @@ from app.models.enums import MemberStatus, Role, TokenPurpose
 from app.models.member import Member
 from app.models.user import User
 from app.schemas.account import InviteRead
+from app.schemas.checkin import CheckInTokenRead
 from app.schemas.common import Page
 from app.schemas.member import MemberCreate, MemberRead, MemberUpdate
 from app.services.accounts import AccountError, issue_token, prepare_member_account
@@ -20,6 +21,7 @@ from app.services.branches import (
     resolve_branch_id,
     scoped_branch_id,
 )
+from app.services.checkin_tokens import create_checkin_token
 from app.services.members import create_member, update_member
 from app.services.pagination import paginate
 
@@ -153,6 +155,25 @@ async def invite_member(
         request=request,
     )
     return InviteRead(token=token, expires_at=expires_at)
+
+
+@router.post(
+    "/{member_id}/checkin-token",
+    response_model=CheckInTokenRead,
+    summary="Issue a short-lived QR check-in token",
+)
+async def issue_checkin_token(
+    member_id: int, db: DbSession, current: FrontDesk
+) -> CheckInTokenRead:
+    """Hand the member a token their QR code can present at the front desk."""
+    member = await _get_member_or_404(db, member_id, current)
+    if member.status is not MemberStatus.ACTIVE:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Inactive members cannot check in",
+        )
+    token, expires_at = create_checkin_token(member.id)
+    return CheckInTokenRead(token=token, expires_at=expires_at)
 
 
 @router.get("/{member_id}", response_model=MemberRead)
