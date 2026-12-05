@@ -87,7 +87,7 @@ Legend: `[x]` done · `[ ]` todo · priorities: **P0** must-have, **P1** next,
 - [x] **(P0)** Production config guard: refuse to boot with the default `SECRET_KEY` or `auto_create_tables=true`
 - [x] **(P0)** Enforce `DOJO_SECRET_KEY` length ≥ 32 bytes and fail fast in production
 - [x] **(P1)** Login throttling: per-email and per-IP backoff after repeated failures
-- [ ] **(P1)** Rate limiting on auth, booking and payment endpoints
+- [x] **(P1)** Rate limiting on auth, booking and payment endpoints
 - [ ] **(P1)** Audit log table + read endpoint for sensitive actions (refund, deactivate, role change, manual status edits)
 - [ ] **(P1)** Security headers middleware (HSTS in production, `X-Content-Type-Options`, etc.)
 - [ ] **(P2)** JWT key rotation with `kid` support

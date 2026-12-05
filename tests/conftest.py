@@ -12,12 +12,18 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.pool import StaticPool
 
+from app.core.ratelimit import reset_rate_limits
 from app.core.security import create_access_token, hash_password
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
 from app.models.enums import Role
 from app.models.user import User
+
+
+@pytest.fixture(autouse=True)
+def _isolated_rate_limits() -> None:
+    reset_rate_limits()
 
 
 @pytest.fixture

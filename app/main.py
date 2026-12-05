@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import __version__
 from app.api.router import api_router
 from app.core.config import settings
+from app.core.ratelimit import check_rate_limit
 from app.db.init_db import init_db
 from app.db.session import get_db
 
@@ -37,6 +38,13 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(api_router, prefix=settings.api_v1_prefix)
+
+    @app.middleware("http")
+    async def rate_limit_middleware(request: Request, call_next):
+        limited = check_rate_limit(request)
+        if limited is not None:
+            return limited
+        return await call_next(request)
 
     @app.get("/", tags=["system"], summary="Service metadata")
     async def root() -> dict:

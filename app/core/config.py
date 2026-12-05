@@ -29,6 +29,11 @@ class Settings(BaseSettings):
     login_window_minutes: int = 15
     login_lockout_minutes: int = 15
 
+    # Rate limiting (per client IP, per minute)
+    rate_limit_enabled: bool = True
+    rate_limit_auth_per_minute: int = 10
+    rate_limit_writes_per_minute: int = 60
+
     # Database
     database_url: str = "sqlite+aiosqlite:///./dojo.db"
     sql_echo: bool = False
