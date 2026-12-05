@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import DbSession, require_roles
 from app.core.utils import utcnow
-from app.models.enums import BookingStatus, MemberStatus, Role
+from app.models.enums import BookingStatus, Role
 from app.models.gym_class import Booking, ClassSession
 from app.models.member import Member
 from app.models.user import User
@@ -20,7 +20,11 @@ from app.schemas.booking import (
 )
 from app.schemas.common import Page
 from app.services.audit import record as audit_record
-from app.services.bookings import get_member_booking, reload_booking
+from app.services.bookings import (
+    BookingConflict,
+    BookingNotAllowed,
+    book_into_session,
+)
 from app.services.class_sessions import count_booked_seats, reload_session
 from app.services.pagination import paginate
 
@@ -201,48 +205,17 @@ async def book_member(
     session_id: int, payload: BookingCreate, db: DbSession, _: FrontDesk
 ) -> Booking:
     session = await _get_session_or_404(db, session_id)
-    if session.is_cancelled:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Class has been cancelled"
-        )
-    if session.starts_at <= utcnow():
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot book a class that has already started",
-        )
-
     member = await db.get(Member, payload.member_id)
     if member is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
-    if member.status is not MemberStatus.ACTIVE:
+
+    try:
+        return await book_into_session(db, session, member)
+    except BookingNotAllowed as exc:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Inactive members cannot be booked into classes",
-        )
-
-    existing = await get_member_booking(db, session.id, member.id)
-    if existing is not None and existing.status in (
-        BookingStatus.BOOKED,
-        BookingStatus.ATTENDED,
-    ):
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
+    except BookingConflict as exc:
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Member already has a booking for this class",
-        )
-
-    booked = await count_booked_seats(db, session.id)
-    if booked >= session.capacity:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="Class is full"
-        )
-
-    if existing is not None:  # re-book a previously cancelled booking
-        existing.status = BookingStatus.BOOKED
-        existing.booked_at = utcnow()
-        booking = existing
-    else:
-        booking = Booking(session_id=session.id, member_id=member.id)
-        db.add(booking)
-
-    await db.commit()
-    return await reload_booking(db, booking.id)
+            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
+        ) from exc

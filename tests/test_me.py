@@ -1,7 +1,13 @@
 from httpx import AsyncClient
 
 
-async def _member_with_account(client: AsyncClient, admin_headers: dict) -> dict:
+async def _member_with_account(
+    client: AsyncClient,
+    admin_headers: dict,
+    *,
+    email: str = "selfservice@example.com",
+    phone: str = "09124445555",
+) -> dict:
     """Create a member, invite them and accept the invitation."""
     created = await client.post(
         "/api/v1/members",
@@ -9,8 +15,8 @@ async def _member_with_account(client: AsyncClient, admin_headers: dict) -> dict
         json={
             "first_name": "Self",
             "last_name": "Service",
-            "phone": "09124445555",
-            "email": "selfservice@example.com",
+            "phone": phone,
+            "email": email,
         },
     )
     assert created.status_code == 201, created.text
@@ -117,3 +123,133 @@ async def test_staff_cannot_use_member_endpoints(
     response = await client.get("/api/v1/me/profile", headers=admin_headers)
     assert response.status_code == 403
     assert "member accounts" in response.json()["detail"]
+
+
+async def _future_class(client: AsyncClient, headers: dict, *, capacity: int = 5) -> dict:
+    from datetime import UTC, datetime, timedelta
+
+    start = (datetime.now(UTC) + timedelta(days=1)).replace(second=0, microsecond=0)
+    response = await client.post(
+        "/api/v1/classes",
+        headers=headers,
+        json={
+            "name": "Member Booking",
+            "starts_at": start.isoformat(),
+            "ends_at": (start + timedelta(hours=1)).isoformat(),
+            "capacity": capacity,
+        },
+    )
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+async def test_member_can_book_and_cancel_a_class(
+    client: AsyncClient, admin_headers, plan: dict
+) -> None:
+    account = await _member_with_account(client, admin_headers)
+    member, headers = account["member"], account["headers"]
+    await client.post(
+        "/api/v1/memberships",
+        headers=admin_headers,
+        json={"member_id": member["id"], "plan_id": plan["id"]},
+    )
+    session = await _future_class(client, admin_headers)
+
+    booked = await client.post(
+        "/api/v1/me/bookings", headers=headers, json={"session_id": session["id"]}
+    )
+    assert booked.status_code == 201, booked.text
+    assert booked.json()["member_id"] == member["id"]
+    assert booked.json()["status"] == "booked"
+
+    duplicate = await client.post(
+        "/api/v1/me/bookings", headers=headers, json={"session_id": session["id"]}
+    )
+    assert duplicate.status_code == 409
+
+    cancelled = await client.post(
+        f"/api/v1/me/bookings/{booked.json()['id']}/cancel", headers=headers
+    )
+    assert cancelled.status_code == 200
+    assert cancelled.json()["status"] == "cancelled"
+
+    again = await client.post(
+        f"/api/v1/me/bookings/{booked.json()['id']}/cancel", headers=headers
+    )
+    assert again.status_code == 400
+
+    listing = await client.get("/api/v1/me/bookings", headers=headers)
+    assert listing.json()["total"] == 1
+
+
+async def test_booking_requires_an_active_membership(
+    client: AsyncClient, admin_headers
+) -> None:
+    account = await _member_with_account(client, admin_headers)
+    session = await _future_class(client, admin_headers)
+
+    response = await client.post(
+        "/api/v1/me/bookings",
+        headers=account["headers"],
+        json={"session_id": session["id"]},
+    )
+    assert response.status_code == 403
+    assert "membership" in response.json()["detail"].lower()
+
+
+async def test_cannot_book_a_full_class(
+    client: AsyncClient, admin_headers, plan: dict
+) -> None:
+    first = await _member_with_account(client, admin_headers)
+    second = await _member_with_account(
+        client, admin_headers, email="second@example.com", phone="09125556666"
+    )
+    for account in (first, second):
+        await client.post(
+            "/api/v1/memberships",
+            headers=admin_headers,
+            json={"member_id": account["member"]["id"], "plan_id": plan["id"]},
+        )
+
+    session = await _future_class(client, admin_headers, capacity=1)
+    await client.post(
+        f"/api/v1/classes/{session['id']}/bookings",
+        headers=admin_headers,
+        json={"member_id": first["member"]["id"]},
+    )
+
+    response = await client.post(
+        "/api/v1/me/bookings",
+        headers=second["headers"],
+        json={"session_id": session["id"]},
+    )
+    assert response.status_code == 409
+    assert "full" in response.json()["detail"].lower()
+
+
+async def test_cannot_cancel_someone_elses_booking(
+    client: AsyncClient, admin_headers, plan: dict
+) -> None:
+    owner = await _member_with_account(client, admin_headers)
+    other = await _member_with_account(
+        client, admin_headers, email="other@example.com", phone="09126667777"
+    )
+    for account in (owner, other):
+        await client.post(
+            "/api/v1/memberships",
+            headers=admin_headers,
+            json={"member_id": account["member"]["id"], "plan_id": plan["id"]},
+        )
+
+    session = await _future_class(client, admin_headers)
+    booking = await client.post(
+        "/api/v1/me/bookings",
+        headers=owner["headers"],
+        json={"session_id": session["id"]},
+    )
+
+    response = await client.post(
+        f"/api/v1/me/bookings/{booking.json()['id']}/cancel",
+        headers=other["headers"],
+    )
+    assert response.status_code == 404

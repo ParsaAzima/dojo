@@ -66,6 +66,10 @@ class BookingCreate(BaseModel):
     member_id: int = Field(gt=0)
 
 
+class MemberBookingCreate(BaseModel):
+    session_id: int = Field(gt=0)
+
+
 class BookingRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

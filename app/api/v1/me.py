@@ -4,20 +4,26 @@ from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import func, select
 
 from app.core.deps import DbSession, MemberUser
-from app.core.utils import utc_today
 from app.models.checkin import CheckIn
-from app.models.enums import MembershipStatus
-from app.models.gym_class import Booking
+from app.models.enums import BookingStatus
+from app.models.gym_class import Booking, ClassSession
 from app.models.member import Member
 from app.models.membership import Membership
 from app.models.payment import Payment
-from app.schemas.booking import BookingRead
+from app.schemas.booking import BookingRead, MemberBookingCreate
 from app.schemas.checkin import CheckInRead
 from app.schemas.common import Page
 from app.schemas.member import MemberRead
 from app.schemas.membership import MembershipRead
 from app.schemas.payment import PaymentRead
-from app.services.memberships import expire_stale_memberships
+from app.services.bookings import (
+    BookingConflict,
+    BookingNotAllowed,
+    book_into_session,
+    get_booking,
+    set_booking_status,
+)
+from app.services.memberships import expire_stale_memberships, get_active_membership
 from app.services.pagination import paginate
 
 router = APIRouter(prefix="/me", tags=["me"])
@@ -36,18 +42,7 @@ async def my_profile(db: DbSession, user: MemberUser) -> Member:
 @router.get("/membership", response_model=MembershipRead, summary="My current membership")
 async def my_membership(db: DbSession, user: MemberUser) -> Membership:
     await expire_stale_memberships(db)
-    membership = (
-        await db.execute(
-            select(Membership)
-            .where(
-                Membership.member_id == user.member_id,
-                Membership.status == MembershipStatus.ACTIVE,
-                Membership.end_date >= utc_today(),
-            )
-            .order_by(Membership.end_date.desc(), Membership.id.desc())
-            .limit(1)
-        )
-    ).scalar_one_or_none()
+    membership = await get_active_membership(db, user.member_id)
     if membership is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="No active membership"
@@ -114,3 +109,64 @@ async def my_bookings(
         db, query.order_by(Booking.id.desc()), count_query, skip=skip, limit=limit
     )
     return Page(items=items, total=total, skip=skip, limit=limit)
+
+
+@router.post(
+    "/bookings",
+    response_model=BookingRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Book a class for myself",
+)
+async def book_class(
+    payload: MemberBookingCreate, db: DbSession, user: MemberUser
+) -> Booking:
+    await expire_stale_memberships(db)
+    if await get_active_membership(db, user.member_id) is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="An active membership is required to book classes",
+        )
+
+    session = await db.get(ClassSession, payload.session_id)
+    if session is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Class not found"
+        )
+
+    member = await db.get(Member, user.member_id)
+    if member is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Member profile not found"
+        )
+
+    try:
+        return await book_into_session(db, session, member)
+    except BookingNotAllowed as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
+    except BookingConflict as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
+        ) from exc
+
+
+@router.post(
+    "/bookings/{booking_id}/cancel",
+    response_model=BookingRead,
+    summary="Cancel one of my bookings",
+)
+async def cancel_my_booking(
+    booking_id: int, db: DbSession, user: MemberUser
+) -> Booking:
+    booking = await get_booking(db, booking_id)
+    if booking is None or booking.member_id != user.member_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found"
+        )
+    if booking.status is not BookingStatus.BOOKED:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Only active bookings can be cancelled (current: {booking.status})",
+        )
+    return await set_booking_status(db, booking, BookingStatus.CANCELLED)
