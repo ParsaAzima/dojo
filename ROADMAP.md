@@ -90,7 +90,7 @@ Legend: `[x]` done · `[ ]` todo · priorities: **P0** must-have, **P1** next,
 - [x] **(P1)** Rate limiting on auth, booking and payment endpoints
 - [x] **(P1)** Audit log table + read endpoint for sensitive actions (refund, deactivate, role change, manual status edits)
 - [x] **(P1)** Security headers middleware (HSTS in production, `X-Content-Type-Options`, etc.)
-- [ ] **(P2)** JWT key rotation with `kid` support
+- [x] **(P2)** JWT key rotation with `kid` support
 - [ ] **(P2)** Optional TOTP-based MFA for admin accounts
 
 ## Phase 10 — Member self-service (v0.3.0)

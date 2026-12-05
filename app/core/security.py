@@ -32,8 +32,20 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         return False
 
 
+def _signing_keys() -> dict[str, str]:
+    keys = {settings.jwt_key_id: settings.secret_key}
+    # Keys kept only for verification while old tokens age out.
+    keys.update(settings.jwt_previous_keys)
+    return keys
+
+
 def _encode(payload: dict) -> str:
-    return jwt.encode(payload, settings.secret_key, algorithm=ALGORITHM)
+    return jwt.encode(
+        payload,
+        settings.secret_key,
+        algorithm=ALGORITHM,
+        headers={"kid": settings.jwt_key_id},
+    )
 
 
 def create_access_token(
@@ -66,7 +78,11 @@ def create_refresh_token(subject: str, jti: str) -> str:
 
 def decode_token(token: str, expected_type: str = "access") -> dict:
     try:
-        payload = jwt.decode(token, settings.secret_key, algorithms=[ALGORITHM])
+        header = jwt.get_unverified_header(token)
+        key = _signing_keys().get(header.get("kid", ""))
+        if key is None:
+            raise TokenError("Unknown token signing key")
+        payload = jwt.decode(token, key, algorithms=[ALGORITHM])
     except jwt.PyJWTError as exc:  # covers expired, invalid signature, malformed
         raise TokenError("Invalid or expired token") from exc
 

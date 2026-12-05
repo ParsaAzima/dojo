@@ -23,6 +23,8 @@ class Settings(BaseSettings):
 
     # Security
     secret_key: str = DEFAULT_SECRET_KEY
+    jwt_key_id: str = "default"
+    jwt_previous_keys: dict[str, str] = {}
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 14
     login_max_attempts: int = 5
