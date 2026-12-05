@@ -5,6 +5,7 @@ from app.api.v1 import (
     bookings,
     checkins,
     classes,
+    dashboard,
     members,
     memberships,
     payments,
@@ -22,3 +23,4 @@ api_router.include_router(classes.router)
 api_router.include_router(bookings.router)
 api_router.include_router(checkins.router)
 api_router.include_router(payments.router)
+api_router.include_router(dashboard.router)

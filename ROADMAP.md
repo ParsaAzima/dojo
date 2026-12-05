@@ -55,8 +55,8 @@ Legend: `[x]` done · `[ ]` todo
 
 ## Phase 7 — Dashboard & Ops
 
-- [ ] `GET /api/v1/dashboard/summary` (members, check-ins today, revenue, expiring)
-- [ ] Seed script with demo data
+- [x] `GET /api/v1/dashboard/summary` (members, check-ins today, revenue, expiring)
+- [x] Seed script with demo data
 - [ ] Alembic migrations
 - [ ] Dockerfile + docker-compose (API + DB volume)
 - [ ] CI workflow (lint + tests)
