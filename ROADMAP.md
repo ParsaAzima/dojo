@@ -18,6 +18,7 @@ Legend: `[x]` done · `[ ]` todo · priorities: **P0** must-have, **P1** next,
 | v0.5.0  | Gym features                 | Phase 14 P1: schedules, waitlists, freezes   |
 | v0.6.0  | Complete gym features        | Phase 14 P2: discounts, branches, QR, 1:1, avatars, families |
 | v1.0.0  | Developer experience         | Phase 15: coverage, typing, tooling (shipped) |
+| v1.1.0  | Technical debt               | Integrity races, constraints, timezone, pagination (shipped) |
 
 ## Phase 0 — Foundation
 
@@ -164,14 +165,14 @@ Legend: `[x]` done · `[ ]` todo · priorities: **P0** must-have, **P1** next,
 
 ## Technical debt & known gaps
 
-- [ ] **(P0)** Handle unique-constraint races (phone/email/booking) by catching `IntegrityError` and returning `409`
-- [ ] **(P1)** Decide and document whether class booking requires an active membership (currently only an active member)
-- [ ] **(P1)** Add DB check constraints: `end_date >= start_date`, `capacity > 0`, `amount > 0`
-- [ ] **(P1)** Club-level timezone setting instead of assuming naive UTC everywhere
-- [ ] **(P1)** Paginate class booking and waitlist listings (both return all rows for a session)
-- [ ] **(P2)** Remove duplicated reload helpers and unify service-layer patterns
-- [ ] **(P2)** Add request/response examples to the OpenAPI schema
-- [ ] **(P2)** Test migration upgrade/downgrade paths in CI against a real Postgres instance
+- [x] **(P0)** Handle unique-constraint races (phone/email/booking) by catching `IntegrityError` and returning `409`
+- [x] **(P1)** Decide and document whether class booking requires an active membership (currently only an active member)
+- [x] **(P1)** Add DB check constraints: `end_date >= start_date`, `capacity > 0`, `amount > 0`
+- [x] **(P1)** Club-level timezone setting instead of assuming naive UTC everywhere
+- [x] **(P1)** Paginate class booking and waitlist listings (both return all rows for a session)
+- [x] **(P2)** Remove duplicated reload helpers and unify service-layer patterns
+- [x] **(P2)** Add request/response examples to the OpenAPI schema
+- [x] **(P2)** Test migration upgrade/downgrade paths in CI against a real Postgres instance
 
 ## Backlog / ideas (unprioritized)
 

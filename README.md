@@ -2,15 +2,16 @@
 
 ![coverage](https://img.shields.io/badge/coverage-96%25-brightgreen)
 ![typing: mypy strict](https://img.shields.io/badge/typing-mypy%20strict-blue)
-![tests](https://img.shields.io/badge/tests-216%20passing-brightgreen)
+![tests](https://img.shields.io/badge/tests-224%20passing-brightgreen)
 
 A pragmatic, production-shaped **MVP REST API** for managing a gym / martial
 arts club. Built with **FastAPI**, **SQLAlchemy 2 (async)** and **SQLite** by
 default, so it runs anywhere with a single command.
 
-> Status: v1.0.0 — the full gym feature set plus the developer-experience
-> hardening are shipped (strict typing, a coverage gate, pre-commit hooks,
-> a Makefile and a changelog); see [ROADMAP.md](ROADMAP.md).
+> Status: v1.1.0 — the full gym feature set, developer-experience hardening and
+> the technical-debt pass are shipped (strict typing, a coverage gate,
+> constraint races mapped to `409`, database checks, a club timezone and
+> paginated class lists); see [ROADMAP.md](ROADMAP.md).
 
 ## Features
 
@@ -162,9 +163,9 @@ All routes are prefixed with `/api/v1`.
 | GET    | `/classes/{id}`                     | staff               | Class details + seat counts          |
 | PATCH  | `/classes/{id}`                     | admin, trainer      | Update a class                       |
 | DELETE | `/classes/{id}`                     | admin, trainer      | Cancel a class + its bookings        |
-| GET    | `/classes/{id}/bookings`            | staff               | Bookings for a class                 |
+| GET    | `/classes/{id}/bookings`            | staff               | Bookings for a class (paged)          |
 | POST   | `/classes/{id}/bookings`            | admin, receptionist | Book a member (capacity enforced)    |
-| GET    | `/classes/{id}/waitlist`            | staff               | Waitlist for a class                 |
+| GET    | `/classes/{id}/waitlist`            | staff               | Waitlist for a class (paged)          |
 | POST   | `/classes/{id}/waitlist`            | admin, receptionist | Queue a member for a full class      |
 | DELETE | `/classes/{id}/waitlist/{entry}`    | admin, receptionist | Remove a member from the waitlist    |
 | GET    | `/bookings`                         | staff               | List / filter bookings               |
@@ -176,6 +177,20 @@ All routes are prefixed with `/api/v1`.
 | GET    | `/checkins`                         | staff               | Visit history with date filters      |
 | GET    | `/checkins/{id}`                    | staff               | Check-in details                     |
 | POST   | `/checkins/{id}/checkout`           | admin, receptionist | Close an open visit                  |
+
+### Business rules and time
+
+- Booking a class requires an **active member**, not an active membership;
+  capacity, duplicate-booking, cancelled-class and start-time checks are
+  enforced in the service layer. This is intentional: drop-ins and trial
+  visitors can book without a plan.
+- Calendar dates (`joined_at`, default membership start, report "today") use
+  `DOJO_CLUB_TIMEZONE` (default `UTC`), while stored timestamps remain naive
+  UTC. Set it to e.g. `Asia/Tehran` so a late-evening check-in lands on the
+  right local day.
+- Unique and range rules are enforced by the database too; a racing request
+  that loses the constraint check returns `409` with the standard error
+  envelope.
 
 ### Branches, 1:1 sessions & families
 
@@ -410,7 +425,8 @@ start and Postgres data lives in the `dojo-pgdata` volume. Set
 Configuration lives in environment variables; `.env.production.example` is a
 template. The startup checklist:
 
-1. `DOJO_ENV=production` with a random `DOJO_SECRET_KEY` of at least 32 bytes
+1. `DOJO_ENV=production` with a random `DOJO_SECRET_KEY` of at least 32 bytes,
+   and `DOJO_CLUB_TIMEZONE` set to the club's IANA timezone (default `UTC`)
 2. `DOJO_AUTO_CREATE_TABLES=false` — the schema is owned by Alembic
 3. `DOJO_DATABASE_URL=postgresql+asyncpg://…` and tuned pool sizes
 4. Explicit `DOJO_CORS_ORIGINS`, SMTP/SMS provider settings, optional Sentry DSN

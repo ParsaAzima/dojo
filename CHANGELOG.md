@@ -4,6 +4,28 @@ All notable changes to this project are documented here. The file is generated
 from conventional commits with [git-cliff](https://git-cliff.org):
 `git-cliff -o CHANGELOG.md`.
 
+## [1.1.0] - 2026-12-05
+
+### Added
+
+- Database check constraints for membership dates, class capacity/window and
+  payment amounts, with an Alembic migration and a downgrade path
+- `DOJO_CLUB_TIMEZONE` so join dates, membership starts and report defaults
+  follow the club's local calendar instead of UTC
+- Pagination (`skip`/`limit` with total) for a class's bookings and waitlist
+- Response examples for members, plans and class sessions in OpenAPI
+- CI job that applies, rolls back and re-applies every migration on PostgreSQL
+
+### Fixed
+
+- Constraint races are now caught globally and return `409` with the standard
+  error envelope instead of a 500
+
+### Changed
+
+- Replaced duplicated reload helpers with a single service helper
+- Documented that booking requires an active member, not an active membership
+
 ## [1.0.0] - 2026-12-05
 
 ### Added

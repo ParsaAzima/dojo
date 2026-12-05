@@ -1,6 +1,6 @@
 [project]
 name = "dojo"
-version = "1.0.0"
+version = "1.1.0"
 description = "Dojo — gym & martial arts club management API (MVP)"
 readme = "README.md"
 requires-python = ">=3.12"
