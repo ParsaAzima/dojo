@@ -11,8 +11,14 @@ from app.models.enums import (
     PaymentStatus,
     Role,
     TokenPurpose,
+    WaitlistStatus,
 )
-from app.models.gym_class import Booking, ClassSession, ClassTemplate
+from app.models.gym_class import (
+    Booking,
+    ClassSession,
+    ClassTemplate,
+    WaitlistEntry,
+)
 from app.models.login_attempt import LoginAttempt
 from app.models.member import Member
 from app.models.membership import Membership
@@ -46,4 +52,6 @@ __all__ = [
     "Role",
     "TokenPurpose",
     "User",
+    "WaitlistEntry",
+    "WaitlistStatus",
 ]

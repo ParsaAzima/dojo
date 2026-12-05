@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import DbSession, require_roles
 from app.core.utils import utcnow
 from app.models.enums import BookingStatus, Role
-from app.models.gym_class import Booking, ClassSession
+from app.models.gym_class import Booking, ClassSession, WaitlistEntry
 from app.models.member import Member
 from app.models.user import User
 from app.schemas.booking import (
@@ -19,6 +19,7 @@ from app.schemas.booking import (
     ClassSessionUpdate,
 )
 from app.schemas.common import Page
+from app.schemas.waitlist import WaitlistRead
 from app.services.audit import record as audit_record
 from app.services.bookings import (
     BookingConflict,
@@ -27,6 +28,12 @@ from app.services.bookings import (
 )
 from app.services.class_sessions import count_booked_seats, reload_session
 from app.services.pagination import paginate
+from app.services.waitlist import (
+    cancel_waitlist_entry,
+    cancel_waitlist_for_session,
+    join_waitlist,
+    promote_from_waitlist,
+)
 
 router = APIRouter(prefix="/classes", tags=["classes"])
 
@@ -140,6 +147,7 @@ async def update_class(
     if "trainer_id" in updates:
         await _ensure_trainer(db, updates["trainer_id"])
 
+    previous_capacity = session.capacity
     starts_at = updates.get("starts_at", session.starts_at)
     ends_at = updates.get("ends_at", session.ends_at)
     if ends_at <= starts_at:
@@ -159,6 +167,8 @@ async def update_class(
     for field, value in updates.items():
         setattr(session, field, value)
     await db.commit()
+    if session.capacity > previous_capacity:
+        await promote_from_waitlist(db, session.id)
     return _to_read(await reload_session(db, session.id))
 
 
@@ -173,6 +183,7 @@ async def cancel_class(
         for booking in session.bookings:
             if booking.status is BookingStatus.BOOKED:
                 booking.status = BookingStatus.CANCELLED
+        await cancel_waitlist_for_session(db, session)
         await db.commit()
         await audit_record(
             db,
@@ -219,3 +230,54 @@ async def book_member(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=str(exc)
         ) from exc
+
+
+@router.get("/{session_id}/waitlist", response_model=list[WaitlistRead])
+async def list_waitlist(
+    session_id: int, db: DbSession, _: Staff
+) -> list[WaitlistEntry]:
+    await _get_session_or_404(db, session_id)
+    result = await db.execute(
+        select(WaitlistEntry)
+        .where(WaitlistEntry.session_id == session_id)
+        .order_by(WaitlistEntry.created_at, WaitlistEntry.id)
+    )
+    return list(result.scalars().all())
+
+
+@router.post(
+    "/{session_id}/waitlist",
+    response_model=WaitlistRead,
+    status_code=status.HTTP_201_CREATED,
+)
+async def add_to_waitlist(
+    session_id: int, payload: BookingCreate, db: DbSession, _: FrontDesk
+) -> WaitlistEntry:
+    """Queue a member for a class that is already full."""
+    session = await _get_session_or_404(db, session_id)
+    member = await db.get(Member, payload.member_id)
+    if member is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
+
+    try:
+        return await join_waitlist(db, session, member)
+    except BookingNotAllowed as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
+    except BookingConflict as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
+        ) from exc
+
+
+@router.delete("/{session_id}/waitlist/{entry_id}", response_model=WaitlistRead)
+async def remove_from_waitlist(
+    session_id: int, entry_id: int, db: DbSession, _: FrontDesk
+) -> WaitlistEntry:
+    entry = await db.get(WaitlistEntry, entry_id)
+    if entry is None or entry.session_id != session_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Waitlist entry not found"
+        )
+    return await cancel_waitlist_entry(db, entry)

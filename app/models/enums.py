@@ -17,6 +17,7 @@ class MemberStatus(StrEnum):
 
 class MembershipStatus(StrEnum):
     ACTIVE = "active"
+    FROZEN = "frozen"
     EXPIRED = "expired"
     CANCELLED = "cancelled"
 
@@ -26,6 +27,12 @@ class BookingStatus(StrEnum):
     CANCELLED = "cancelled"
     ATTENDED = "attended"
     NO_SHOW = "no_show"
+
+
+class WaitlistStatus(StrEnum):
+    WAITING = "waiting"
+    PROMOTED = "promoted"
+    CANCELLED = "cancelled"
 
 
 class PaymentMethod(StrEnum):

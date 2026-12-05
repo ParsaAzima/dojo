@@ -13,7 +13,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.utils import utcnow
 from app.db.base import Base, TimestampMixin
-from app.models.enums import BookingStatus, enum_type
+from app.models.enums import BookingStatus, WaitlistStatus, enum_type
 from app.models.member import Member
 
 
@@ -67,6 +67,11 @@ class ClassSession(TimestampMixin, Base):
     room: Mapped[str | None] = mapped_column(String(80), nullable=True)
     is_cancelled: Mapped[bool] = mapped_column(default=False, nullable=False)
 
+    waitlist: Mapped[list["WaitlistEntry"]] = relationship(
+        back_populates="session",
+        lazy="selectin",
+        cascade="all, delete-orphan",
+    )
     bookings: Mapped[list["Booking"]] = relationship(
         back_populates="session",
         lazy="selectin",
@@ -98,4 +103,33 @@ class Booking(TimestampMixin, Base):
     booked_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
 
     session: Mapped[ClassSession] = relationship(back_populates="bookings")
+    member: Mapped[Member] = relationship(lazy="selectin")
+
+
+class WaitlistEntry(TimestampMixin, Base):
+    """A member queued for a full class, promoted when a seat frees up."""
+
+    __tablename__ = "waitlist_entries"
+    __table_args__ = (
+        UniqueConstraint(
+            "session_id", "member_id", name="uq_waitlist_entries_session_member"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    session_id: Mapped[int] = mapped_column(
+        ForeignKey("class_sessions.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    member_id: Mapped[int] = mapped_column(
+        ForeignKey("members.id", ondelete="RESTRICT"), index=True, nullable=False
+    )
+    status: Mapped[WaitlistStatus] = mapped_column(
+        enum_type(WaitlistStatus, length=20),
+        default=WaitlistStatus.WAITING,
+        nullable=False,
+        index=True,
+    )
+    promoted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    session: Mapped[ClassSession] = relationship(back_populates="waitlist")
     member: Mapped[Member] = relationship(lazy="selectin")

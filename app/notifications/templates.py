@@ -35,6 +35,20 @@ def payment_pending_subject(club_name: str) -> str:
     return f"Pending payment at {club_name}"
 
 
+def waitlist_promoted(
+    club_name: str, member_name: str, class_name: str, starts_at
+) -> str:
+    return (
+        f"Good news {member_name}! A seat opened in {class_name} at {club_name} "
+        f"on {starts_at:%Y-%m-%d %H:%M} and you have been moved off the waitlist. "
+        "See you in class."
+    )
+
+
+def waitlist_promoted_subject(club_name: str, class_name: str) -> str:
+    return f"You are in: {class_name} at {club_name}"
+
+
 def welcome(club_name: str, member_name: str) -> str:
     return (
         f"Welcome to {club_name}, {member_name}! "

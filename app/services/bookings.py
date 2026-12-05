@@ -44,7 +44,15 @@ async def set_booking_status(
     db: AsyncSession, booking: Booking, new_status: BookingStatus
 ) -> Booking:
     booking.status = new_status
+    session_id = booking.session_id
     await db.commit()
+    if new_status is BookingStatus.CANCELLED:
+        # A freed seat goes to the longest-waiting member, if there is one.
+        from app.services.waitlist import promote_from_waitlist
+
+        booking = await reload_booking(db, booking.id)
+        await promote_from_waitlist(db, session_id)
+        return booking
     return await reload_booking(db, booking.id)
 
 
