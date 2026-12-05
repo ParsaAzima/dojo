@@ -112,7 +112,7 @@ async def list_classes(
 
     total, items = await paginate(
         db,
-        query.order_by(ClassSession.starts_at),
+        query.order_by(ClassSession.starts_at, ClassSession.id),
         count_query,
         skip=skip,
         limit=limit,

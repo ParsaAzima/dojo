@@ -31,7 +31,7 @@ class Payment(TimestampMixin, Base):
         nullable=False,
         index=True,
     )
-    paid_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
     reference: Mapped[str | None] = mapped_column(String(120), nullable=True)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     recorded_by_id: Mapped[int | None] = mapped_column(
