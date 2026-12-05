@@ -4,8 +4,8 @@ A pragmatic, production-shaped **MVP REST API** for managing a gym / martial
 arts club. Built with **FastAPI**, **SQLAlchemy 2 (async)** and **SQLite** by
 default, so it runs anywhere with a single command.
 
-> Status: v0.4.0 — reporting, exports and production readiness shipped; see
-> [ROADMAP.md](ROADMAP.md) for what is next.
+> Status: v0.5.0 — gym features (recurring schedules, waitlists, membership
+> freezes) shipped; see [ROADMAP.md](ROADMAP.md) for what is next.
 
 ## Features
 
@@ -13,8 +13,10 @@ default, so it runs anywhere with a single command.
   `member`), refresh-token rotation, logout and password reset
 - Member registry with search, filters, pagination and soft deactivation
 - Membership plans + subscriptions with automatic end-date calculation,
-  overlap protection and automatic expiry
+  overlap protection, automatic expiry and freeze/resume with history
+- Weekly recurring class templates that generate future sessions on demand
 - Class scheduling and capacity-aware bookings (book / cancel / attend / no-show)
+- Waitlists for full classes with automatic promotion and a notification
 - Front-desk check-in / check-out with membership and session-limit validation
 - Payment records (cash / card / online), completion, refunds and receipts
 - Member self-service: profile, membership, visit/payment/booking history,
@@ -30,7 +32,7 @@ default, so it runs anywhere with a single command.
 - Production readiness: PostgreSQL profile, JSON request logs with ids and
   latency, readiness probe tied to the Alembic revision, backup/restore
   scripts, optional Sentry reporting and a CI image build
-- Alembic migrations, Docker deployment, CI and a 160-test pytest suite
+- Alembic migrations, Docker deployment, CI and a 174-test pytest suite
 - Seed script with realistic demo data
 
 ## Tech stack
@@ -118,18 +120,30 @@ All routes are prefixed with `/api/v1`.
 | GET    | `/memberships`               | staff                  | List, filter by member / status     |
 | GET    | `/memberships/{id}`          | staff                  | Membership details                  |
 | POST   | `/memberships/{id}/cancel`   | admin, receptionist    | Cancel an active membership         |
+| POST   | `/memberships/{id}/freeze`   | admin, receptionist    | Pause a membership for N days       |
+| POST   | `/memberships/{id}/unfreeze` | admin, receptionist    | Resume and restore unused days      |
+| GET    | `/memberships/{id}/freezes`  | staff                  | Freeze history for a membership     |
 
 ### Classes, bookings, check-ins
 
 | Method | Path                                | Access              | Description                          |
 | ------ | ----------------------------------- | ------------------- | ------------------------------------ |
 | POST   | `/classes`                          | admin, trainer      | Schedule a class                     |
+| POST   | `/class-templates`                  | admin, trainer      | Weekly schedule + generated sessions |
+| GET    | `/class-templates`                  | staff               | List weekly schedules                |
+| GET    | `/class-templates/{id}`             | staff               | Schedule details                     |
+| PATCH  | `/class-templates/{id}`             | admin, trainer      | Update a weekly schedule             |
+| POST   | `/class-templates/{id}/generate`    | admin, trainer      | Generate sessions through a date     |
+| DELETE | `/class-templates/{id}`             | admin, trainer      | Stop generating future sessions      |
 | GET    | `/classes`                          | staff               | List classes (upcoming / date range) |
 | GET    | `/classes/{id}`                     | staff               | Class details + seat counts          |
 | PATCH  | `/classes/{id}`                     | admin, trainer      | Update a class                       |
 | DELETE | `/classes/{id}`                     | admin, trainer      | Cancel a class + its bookings        |
 | GET    | `/classes/{id}/bookings`            | staff               | Bookings for a class                 |
 | POST   | `/classes/{id}/bookings`            | admin, receptionist | Book a member (capacity enforced)    |
+| GET    | `/classes/{id}/waitlist`            | staff               | Waitlist for a class                 |
+| POST   | `/classes/{id}/waitlist`            | admin, receptionist | Queue a member for a full class      |
+| DELETE | `/classes/{id}/waitlist/{entry}`    | admin, receptionist | Remove a member from the waitlist    |
 | GET    | `/bookings`                         | staff               | List / filter bookings               |
 | POST   | `/bookings/{id}/cancel`             | admin, receptionist | Cancel a booking                     |
 | POST   | `/bookings/{id}/attend`             | staff               | Mark attended                        |
@@ -177,6 +191,9 @@ All routes are prefixed with `/api/v1`.
 | POST   | `/me/bookings`                    | Book a class (needs a membership)  |
 | POST   | `/me/bookings/{id}/cancel`        | Cancel my booking                  |
 | GET    | `/me/notifications`               | My notification inbox              |
+| GET    | `/me/waitlist`                    | My waitlist entries                |
+| POST   | `/me/waitlist`                    | Join the waitlist of a full class  |
+| DELETE | `/me/waitlist/{id}`               | Leave a waitlist                   |
 
 ### Notifications (staff)
 
@@ -198,6 +215,17 @@ All routes are prefixed with `/api/v1`.
 - **Bookings** require an active member and enforce class capacity. Re-booking a
   cancelled seat reuses the existing record instead of creating a duplicate.
   Member self-service booking additionally requires an active membership.
+- **Recurring schedules** are weekly `class-templates`. Creating one fills the
+  next four weeks immediately; `POST /class-templates/{id}/generate?until=`
+  extends the horizon and only creates missing future occurrences. Stopping a
+  template keeps the sessions it already generated.
+- **Waitlists** only accept members once a class is full. Cancelling a booking or
+  raising the capacity promotes the longest-waiting member to a real booking and
+  queues a notification; cancelling the class clears the queue.
+- **Freezes** pause an active membership for 1–180 days, push its end date out by
+  the same number of days and record the period. A frozen membership blocks
+  check-ins and class booking until it is resumed; resuming early gives back the
+  unused days and keeps the planned period in the history.
 - **Check-ins** require an active membership; when a plan defines
   `sessions_limit`, each check-in consumes one session.
 - **Tokens**: access tokens are short-lived (30 min) and carry a key id; refresh
@@ -252,7 +280,7 @@ tests/               # pytest suite
 
 ```bash
 uv run ruff check app scripts tests   # lint
-uv run pytest -q                      # 160 tests
+uv run pytest -q                      # 174 tests
 uv run alembic revision --autogenerate -m "change description"
 
 # drain the notification outbox (separate process, poll interval from settings)

@@ -15,7 +15,8 @@ Legend: `[x]` done · `[ ]` todo · priorities: **P0** must-have, **P1** next,
 | v0.2.0  | Secure & observable          | Phase 9 + logging/readiness from Phase 13    |
 | v0.3.0  | Self-service & retention     | Phases 10–11                                 |
 | v0.4.0  | Reporting & production       | Phase 12 + database/backup work in Phase 13  |
-| v1.0.0  | Multi-branch club management | Selected items from Phase 14 + 15            |
+| v0.5.0  | Gym features                 | Phase 14 P1: schedules, waitlists, freezes   |
+| v1.0.0  | Multi-branch club management | Remaining Phase 14 items + Phase 15          |
 
 ## Phase 0 — Foundation
 
@@ -137,11 +138,11 @@ Legend: `[x]` done · `[ ]` todo · priorities: **P0** must-have, **P1** next,
 - [x] **(P2)** Graceful shutdown + connection-pool tuning for Postgres
 - [x] **(P2)** `.env.production.example` and a startup config checklist in docs
 
-## Phase 14 — Gym features (post-v0.4.0)
+## Phase 14 — Gym features (v0.5.0)
 
-- [ ] **(P1)** Recurring class schedules: weekly templates that generate future sessions
-- [ ] **(P1)** Waitlist for full classes with automatic promotion when a seat is freed
-- [ ] **(P1)** Membership freeze/pause with adjusted end date and history
+- [x] **(P1)** Recurring class schedules: weekly templates that generate future sessions
+- [x] **(P1)** Waitlist for full classes with automatic promotion when a seat is freed
+- [x] **(P1)** Membership freeze/pause with adjusted end date and history
 - [ ] **(P2)** Discount codes and promotional pricing, applied at membership sale
 - [ ] **(P2)** Multi-branch support (locations + per-branch staff scoping)
 - [ ] **(P2)** QR-code check-in using short-lived signed tokens
@@ -166,7 +167,7 @@ Legend: `[x]` done · `[ ]` todo · priorities: **P0** must-have, **P1** next,
 - [ ] **(P1)** Decide and document whether class booking requires an active membership (currently only an active member)
 - [ ] **(P1)** Add DB check constraints: `end_date >= start_date`, `capacity > 0`, `amount > 0`
 - [ ] **(P1)** Club-level timezone setting instead of assuming naive UTC everywhere
-- [ ] **(P1)** Paginate class booking lists (currently returns all bookings for a session)
+- [ ] **(P1)** Paginate class booking and waitlist listings (both return all rows for a session)
 - [ ] **(P2)** Remove duplicated reload helpers and unify service-layer patterns
 - [ ] **(P2)** Add request/response examples to the OpenAPI schema
 - [ ] **(P2)** Test migration upgrade/downgrade paths in CI against a real Postgres instance
