@@ -16,11 +16,11 @@ Legend: `[x]` done · `[ ]` todo
 
 ## Phase 1 — Authentication & Users
 
-- [ ] `User` model with roles (admin / trainer / receptionist)
-- [ ] Password hashing (bcrypt) and JWT access tokens
-- [ ] `POST /api/v1/auth/login`, `GET /api/v1/auth/me`
-- [ ] `POST /api/v1/users` (admin only) for staff accounts
-- [ ] Role-based access guard for protected routes
+- [x] `User` model with roles (admin / trainer / receptionist)
+- [x] Password hashing (bcrypt) and JWT access tokens
+- [x] `POST /api/v1/auth/login`, `GET /api/v1/auth/me`
+- [x] `POST /api/v1/users` (admin only) for staff accounts
+- [x] Role-based access guard for protected routes
 
 ## Phase 2 — Members
 

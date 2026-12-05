@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
 
     # Security
-    secret_key: str = "dev-insecure-secret-change-me"
+    secret_key: str = "dev-insecure-secret-key-change-me-in-production"
     access_token_expire_minutes: int = 720
 
     # Database

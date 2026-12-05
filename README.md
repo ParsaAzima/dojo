@@ -53,9 +53,9 @@ Demo credentials created by the seed script:
 
 | Email               | Password    | Role        |
 | ------------------- | ----------- | ----------- |
-| admin@dojo.local    | `admin12345`| admin       |
-| coach@dojo.local    | `coach12345`| trainer     |
-| desk@dojo.local     | `desk12345` | receptionist|
+| admin@dojo.example.com    | `admin12345`| admin       |
+| coach@dojo.example.com    | `coach12345`| trainer     |
+| desk@dojo.example.com     | `desk12345` | receptionist|
 
 > ⚠️ Change the demo credentials and `SECRET_KEY` before any real deployment.
 
