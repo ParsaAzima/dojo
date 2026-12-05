@@ -1,6 +1,14 @@
-from datetime import datetime
+from datetime import date, datetime, time
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import (
+    Date,
+    DateTime,
+    ForeignKey,
+    String,
+    Text,
+    Time,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.utils import utcnow
@@ -9,12 +17,45 @@ from app.models.enums import BookingStatus, enum_type
 from app.models.member import Member
 
 
+class ClassTemplate(TimestampMixin, Base):
+    """A weekly recurring schedule used to generate future class sessions."""
+
+    __tablename__ = "class_templates"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    trainer_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    # 0 = Monday … 6 = Sunday
+    weekday: Mapped[int] = mapped_column(nullable=False)
+    start_time: Mapped[time] = mapped_column(Time, nullable=False)
+    duration_minutes: Mapped[int] = mapped_column(default=60, nullable=False)
+    capacity: Mapped[int] = mapped_column(nullable=False)
+    room: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    starts_on: Mapped[date] = mapped_column(Date, nullable=False)
+    ends_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    is_active: Mapped[bool] = mapped_column(default=True, nullable=False, index=True)
+    last_generated_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+
+
 class ClassSession(TimestampMixin, Base):
     """A scheduled group class (one occurrence, not a recurring template)."""
 
     __tablename__ = "class_sessions"
+    __table_args__ = (
+        UniqueConstraint(
+            "template_id", "starts_at", name="uq_class_sessions_template_starts"
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    template_id: Mapped[int | None] = mapped_column(
+        ForeignKey("class_templates.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     trainer_id: Mapped[int | None] = mapped_column(
