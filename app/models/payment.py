@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import DateTime, ForeignKey, Numeric, String, Text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
@@ -13,6 +13,7 @@ class Payment(TimestampMixin, Base):
     """A payment recorded at the front desk (membership fee, drop-in, merch…)."""
 
     __tablename__ = "payments"
+    __table_args__ = (CheckConstraint("amount > 0", name="payment_amount_positive"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     member_id: Mapped[int] = mapped_column(

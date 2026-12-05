@@ -1,6 +1,7 @@
 from datetime import date, datetime, time
 
 from sqlalchemy import (
+    CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
@@ -46,6 +47,8 @@ class ClassSession(TimestampMixin, Base):
     __tablename__ = "class_sessions"
     __table_args__ = (
         UniqueConstraint("template_id", "starts_at", name="uq_class_sessions_template_starts"),
+        CheckConstraint("capacity > 0", name="class_capacity_positive"),
+        CheckConstraint("ends_at > starts_at", name="class_window"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

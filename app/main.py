@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -78,6 +79,15 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=422,
             content=error_payload(422, "Request validation failed", details),
+        )
+
+    @app.exception_handler(IntegrityError)
+    async def integrity_error_handler(_request: Request, exc: IntegrityError) -> JSONResponse:
+        # A concurrent request won the unique/check race after our pre-check.
+        logger.warning("integrity error: %s", exc.orig)
+        return JSONResponse(
+            status_code=409,
+            content=error_payload(409, "Resource conflicts with an existing record"),
         )
 
     media_dir = Path(settings.storage_local_dir)

@@ -1,7 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import Date, ForeignKey, Numeric, Text
+from sqlalchemy import CheckConstraint, Date, ForeignKey, Numeric, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
@@ -15,6 +15,10 @@ class Membership(TimestampMixin, Base):
     """A member's subscription to a plan for a date range."""
 
     __tablename__ = "memberships"
+    __table_args__ = (
+        CheckConstraint("end_date >= start_date", name="membership_dates"),
+        CheckConstraint("price_paid >= 0", name="membership_price_paid"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     member_id: Mapped[int] = mapped_column(
