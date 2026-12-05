@@ -45,6 +45,17 @@ class TokenPurpose(StrEnum):
     PASSWORD_RESET = "password_reset"
 
 
+class NotificationChannel(StrEnum):
+    SMS = "sms"
+    EMAIL = "email"
+
+
+class NotificationStatus(StrEnum):
+    PENDING = "pending"
+    SENT = "sent"
+    FAILED = "failed"
+
+
 def enum_type(enum_cls: type[StrEnum], length: int = 32) -> SAEnum:
     """Portable enum column: stored as readable string values, no native enum types."""
     return SAEnum(

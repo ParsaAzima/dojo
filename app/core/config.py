@@ -38,6 +38,33 @@ class Settings(BaseSettings):
     rate_limit_auth_per_minute: int = 10
     rate_limit_writes_per_minute: int = 60
 
+    # Notifications
+    notifications_enabled: bool = True
+    notification_channel_priority: list[str] = ["sms", "email"]
+    reminder_days_before_expiry: list[int] = [7, 3, 1]
+    payment_reminder_after_days: int = 3
+    welcome_message_enabled: bool = True
+    notification_max_attempts: int = 3
+    notification_dispatch_batch_size: int = 50
+    notification_poll_seconds: int = 60
+
+    # SMS (provider-agnostic; "console" logs messages instead of sending)
+    sms_provider: str = "console"  # console | kavenegar | webhook
+    sms_api_url: str | None = None
+    sms_api_key: str | None = None
+    sms_sender: str | None = None
+    sms_timeout_seconds: float = 10.0
+
+    # Email (console for development, SMTP for production)
+    email_backend: str = "console"  # console | smtp
+    email_from: str = "no-reply@dojo.local"
+    smtp_host: str = "localhost"
+    smtp_port: int = 25
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_starttls: bool = True
+    smtp_timeout_seconds: float = 10.0
+
     # Database
     database_url: str = "sqlite+aiosqlite:///./dojo.db"
     sql_echo: bool = False

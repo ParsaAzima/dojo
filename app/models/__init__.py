@@ -5,6 +5,8 @@ from app.models.enums import (
     BookingStatus,
     MembershipStatus,
     MemberStatus,
+    NotificationChannel,
+    NotificationStatus,
     PaymentMethod,
     PaymentStatus,
     Role,
@@ -14,6 +16,7 @@ from app.models.gym_class import Booking, ClassSession
 from app.models.login_attempt import LoginAttempt
 from app.models.member import Member
 from app.models.membership import Membership
+from app.models.notification import Notification
 from app.models.payment import Payment
 from app.models.plan import Plan
 from app.models.refresh_token import RefreshToken
@@ -31,6 +34,9 @@ __all__ = [
     "Membership",
     "MembershipStatus",
     "MemberStatus",
+    "Notification",
+    "NotificationChannel",
+    "NotificationStatus",
     "Payment",
     "PaymentMethod",
     "PaymentStatus",
