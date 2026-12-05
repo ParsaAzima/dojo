@@ -16,6 +16,19 @@ class MemberBase(BaseModel):
 
 
 class MemberCreate(MemberBase):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "first_name": "Sara",
+                    "last_name": "Ahmadi",
+                    "phone": "09121234567",
+                    "email": "sara@example.com",
+                }
+            ]
+        }
+    )
+
     joined_at: date | None = None
 
 

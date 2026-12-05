@@ -15,6 +15,10 @@ class CheckInTokenRead(BaseModel):
 
 
 class CheckInTokenRedeem(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={"examples": [{"token": "eyJhbGciOiJIUzI1NiJ9.checkin-token"}]}
+    )
+
     token: str = Field(min_length=10, max_length=2000)
 
 

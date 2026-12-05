@@ -8,6 +8,10 @@ from app.schemas.member import MemberRead
 
 
 class PaymentCreate(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={"examples": [{"member_id": 1, "amount": "50.00", "method": "cash"}]}
+    )
+
     member_id: int = Field(gt=0)
     membership_id: int | None = Field(default=None, gt=0)
     amount: Decimal = Field(gt=0, max_digits=10, decimal_places=2)

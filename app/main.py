@@ -7,15 +7,19 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Request, Response
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import __version__
 from app.api.router import api_router
 from app.core.config import settings
+from app.core.errors import error_payload
 from app.core.headers import apply_security_headers
 from app.core.health import readiness_report
 from app.core.logging import REQUEST_ID, configure_logging
@@ -55,6 +59,26 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(api_router, prefix=settings.api_v1_prefix)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_exception_handler(
+        _request: Request, exc: StarletteHTTPException
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=error_payload(exc.status_code, exc.detail),
+            headers=exc.headers,
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_exception_handler(
+        _request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        details = jsonable_encoder(exc.errors())
+        return JSONResponse(
+            status_code=422,
+            content=error_payload(422, "Request validation failed", details),
+        )
 
     media_dir = Path(settings.storage_local_dir)
     media_dir.mkdir(parents=True, exist_ok=True)

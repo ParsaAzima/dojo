@@ -12,6 +12,7 @@ from fastapi import Request, status
 from fastapi.responses import JSONResponse
 
 from app.core.config import settings
+from app.core.errors import error_payload
 
 _AUTH_PATHS = {
     "/api/v1/auth/login",
@@ -68,7 +69,10 @@ def check_rate_limit(request: Request) -> JSONResponse | None:
         retry_after = max(1, int(60 - (now - hits[0])) + 1)
         return JSONResponse(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            content={"detail": "Rate limit exceeded. Please retry later."},
+            content=error_payload(
+                status.HTTP_429_TOO_MANY_REQUESTS,
+                "Rate limit exceeded. Please retry later.",
+            ),
             headers={"Retry-After": str(retry_after)},
         )
 

@@ -10,6 +10,18 @@ from app.schemas.plan import PlanRead
 
 
 class MembershipCreate(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "member_id": 1,
+                    "plan_id": 1,
+                    "discount_code": "SUMMER20",
+                }
+            ]
+        }
+    )
+
     member_id: int = Field(gt=0)
     plan_id: int = Field(gt=0)
     start_date: date | None = None

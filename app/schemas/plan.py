@@ -13,7 +13,17 @@ class PlanBase(BaseModel):
 
 
 class PlanCreate(PlanBase):
-    pass
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "name": "Monthly unlimited",
+                    "duration_days": 30,
+                    "price": "50.00",
+                }
+            ]
+        }
+    )
 
 
 class PlanUpdate(BaseModel):

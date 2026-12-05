@@ -35,7 +35,19 @@ class ClassSessionBase(BaseModel):
 
 
 class ClassSessionCreate(ClassSessionBase):
-    pass
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "name": "BJJ Fundamentals",
+                    "starts_at": "2026-06-01T18:00:00",
+                    "ends_at": "2026-06-01T19:00:00",
+                    "capacity": 12,
+                    "room": "Mat A",
+                }
+            ]
+        }
+    )
 
 
 class ClassSessionUpdate(BaseModel):

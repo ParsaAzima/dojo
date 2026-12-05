@@ -5,6 +5,10 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 
 class DiscountCodeCreate(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={"examples": [{"code": "SUMMER20", "percent_off": 20, "max_uses": 100}]}
+    )
+
     code: str = Field(min_length=3, max_length=40)
     description: str | None = Field(default=None, max_length=2000)
     percent_off: int | None = Field(default=None, ge=1, le=100)

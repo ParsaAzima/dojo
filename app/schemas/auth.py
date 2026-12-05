@@ -1,7 +1,13 @@
-from pydantic import BaseModel, EmailStr, Field, model_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 
 class LoginRequest(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [{"email": "admin@dojo.example.com", "password": "admin12345"}]
+        }
+    )
+
     email: EmailStr
     password: str
 
