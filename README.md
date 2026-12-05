@@ -20,8 +20,11 @@ default, so it runs anywhere with a single command.
 - Member self-service: profile, membership, visit/payment/booking history,
   class booking and receipt download
 - Dashboard summary for the front desk
+- Notification outbox with a polling worker: membership-expiry and
+  pending-payment reminders, welcome message, console/SMTP email and
+  console/Kavenegar/webhook SMS adapters, delivery history and retries
 - Hardening: per-IP rate limiting, login throttling, audit log, security headers
-- Alembic migrations, Docker deployment, CI and a 99-test pytest suite
+- Alembic migrations, Docker deployment, CI and a 127-test pytest suite
 - Seed script with realistic demo data
 
 ## Tech stack
@@ -153,6 +156,16 @@ All routes are prefixed with `/api/v1`.
 | GET    | `/me/bookings`                    | My class bookings                  |
 | POST   | `/me/bookings`                    | Book a class (needs a membership)  |
 | POST   | `/me/bookings/{id}/cancel`        | Cancel my booking                  |
+| GET    | `/me/notifications`               | My notification inbox              |
+
+### Notifications (staff)
+
+| Method | Path                          | Access              | Description                          |
+| ------ | ----------------------------- | ------------------- | ------------------------------------ |
+| GET    | `/notifications`              | admin, receptionist | Outbox history with filters          |
+| GET    | `/notifications/{id}`         | admin, receptionist | One message with its delivery state  |
+| POST   | `/notifications/{id}/retry`   | admin               | Re-queue a failed or stuck message   |
+| POST   | `/notifications/run`          | admin               | Generate reminders and deliver now   |
 
 ## Behaviour notes
 
@@ -176,9 +189,14 @@ All routes are prefixed with `/api/v1`.
 - **Member accounts** are created only through `POST /members/{id}/invite` and
   activated with `POST /auth/accept-invite`; member tokens cannot reach staff
   endpoints and vice versa.
-- **Invite/reset links** are stored hashed and are single-use. While there is no
-  email worker yet, development builds return the reset token in the response;
-  production builds never do.
+- **Invite/reset links** are stored hashed and are single-use. They do not go
+  through the notification outbox yet, so development builds return the reset
+  token in the response; production builds never do.
+- **Notifications** are queued in an outbox and delivered by the background
+  worker (`python -m app.workers.notifications`). Reminders are idempotent per
+  membership window, retries back off exponentially, and failed messages stay
+  visible for an admin retry. Nothing talks to an SMS/email provider inside a
+  request handler.
 - **Sensitive staff actions** (refunds, deactivations, role changes, membership
   and class cancellations, invites) are written to an append-only audit log.
 - **Schema management**: for convenience the app creates missing tables in
@@ -196,6 +214,7 @@ app/
 ├── models/          # SQLAlchemy models
 ├── schemas/         # Pydantic request/response schemas
 ├── services/        # domain logic (memberships, bookings, check-ins, …)
+├── workers/         # background notification worker
 └── main.py          # app factory, lifespan, router wiring
 migrations/          # Alembic
 scripts/             # seed and utility scripts
@@ -206,8 +225,11 @@ tests/               # pytest suite
 
 ```bash
 uv run ruff check app scripts tests   # lint
-uv run pytest -q                      # 99 tests
+uv run pytest -q                      # 127 tests
 uv run alembic revision --autogenerate -m "change description"
+
+# drain the notification outbox (separate process, poll interval from settings)
+uv run python -m app.workers.notifications
 ```
 
 ## Docker
@@ -217,7 +239,8 @@ docker compose up --build
 ```
 
 The API is exposed on <http://localhost:8000> and SQLite data lives in the
-`dojo-data` volume. Migrations run automatically on container start.
+`dojo-data` volume. Migrations run automatically on container start. A second
+`worker` service runs the notification outbox against the same volume.
 
 ## License
 
