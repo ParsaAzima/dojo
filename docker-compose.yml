@@ -1,4 +1,22 @@
 services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-dojo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dojo}
+      POSTGRES_DB: ${POSTGRES_DB:-dojo}
+    volumes:
+      - dojo-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-dojo} -d ${POSTGRES_DB:-dojo}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   api:
     build: .
     ports:
@@ -6,11 +24,14 @@ services:
     environment:
       DOJO_ENV: production
       DOJO_SECRET_KEY: ${DOJO_SECRET_KEY:-please-change-this-secret-in-production}
-      DOJO_DATABASE_URL: sqlite+aiosqlite:////data/dojo.db
+      DOJO_DATABASE_URL: ${DOJO_DATABASE_URL:-postgresql+asyncpg://dojo:dojo@db:5432/dojo}
       DOJO_CLUB_NAME: ${DOJO_CLUB_NAME:-Dojo}
       DOJO_AUTO_CREATE_TABLES: "false"
-    volumes:
-      - dojo-data:/data
+      DOJO_DB_POOL_SIZE: "10"
+      DOJO_DB_MAX_OVERFLOW: "20"
+    depends_on:
+      db:
+        condition: service_healthy
     healthcheck:
       test:
         [
@@ -30,15 +51,16 @@ services:
     environment:
       DOJO_ENV: production
       DOJO_SECRET_KEY: ${DOJO_SECRET_KEY:-please-change-this-secret-in-production}
-      DOJO_DATABASE_URL: sqlite+aiosqlite:////data/dojo.db
+      DOJO_DATABASE_URL: ${DOJO_DATABASE_URL:-postgresql+asyncpg://dojo:dojo@db:5432/dojo}
       DOJO_CLUB_NAME: ${DOJO_CLUB_NAME:-Dojo}
       DOJO_AUTO_CREATE_TABLES: "false"
-    volumes:
-      - dojo-data:/data
+      DOJO_DB_POOL_SIZE: "5"
     depends_on:
+      db:
+        condition: service_healthy
       api:
         condition: service_healthy
     restart: unless-stopped
 
 volumes:
-  dojo-data:
+  dojo-pgdata:
