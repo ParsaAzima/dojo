@@ -50,8 +50,8 @@ Legend: `[x]` done · `[ ]` todo
 
 ## Phase 6 — Payments
 
-- [ ] `Payment` model (amount, method, status, optional membership link)
-- [ ] Record / list / refund payments (admin only)
+- [x] `Payment` model (amount, method, status, optional membership link)
+- [x] Record / list / refund payments (admin only)
 
 ## Phase 7 — Dashboard & Ops
 

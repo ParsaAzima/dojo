@@ -10,6 +10,7 @@ from app.models.enums import (
 from app.models.gym_class import Booking, ClassSession
 from app.models.member import Member
 from app.models.membership import Membership
+from app.models.payment import Payment
 from app.models.plan import Plan
 from app.models.user import User
 
@@ -22,6 +23,7 @@ __all__ = [
     "Membership",
     "MembershipStatus",
     "MemberStatus",
+    "Payment",
     "PaymentMethod",
     "PaymentStatus",
     "Plan",
