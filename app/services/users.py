@@ -20,12 +20,14 @@ async def create_user(
     full_name: str,
     password: str,
     role: Role = Role.RECEPTIONIST,
+    branch_id: int | None = None,
 ) -> User:
     user = User(
         email=email.lower(),
         full_name=full_name,
         hashed_password=hash_password(password),
         role=role,
+        branch_id=branch_id,
     )
     db.add(user)
     await db.commit()

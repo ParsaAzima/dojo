@@ -16,6 +16,7 @@ class ClassSessionBase(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     description: str | None = Field(default=None, max_length=2000)
     trainer_id: int | None = Field(default=None, gt=0)
+    branch_id: int | None = Field(default=None, gt=0)
     starts_at: datetime
     ends_at: datetime
     capacity: int = Field(gt=0, le=500)
@@ -41,6 +42,7 @@ class ClassSessionUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=120)
     description: str | None = Field(default=None, max_length=2000)
     trainer_id: int | None = Field(default=None, gt=0)
+    branch_id: int | None = Field(default=None, gt=0)
     starts_at: datetime | None = None
     ends_at: datetime | None = None
     capacity: int | None = Field(default=None, gt=0, le=500)

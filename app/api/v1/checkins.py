@@ -12,6 +12,7 @@ from app.models.member import Member
 from app.models.user import User
 from app.schemas.checkin import CheckInCreate, CheckInRead
 from app.schemas.common import Page
+from app.services.branches import can_access_branch, scoped_branch_id
 from app.services.checkins import close_checkin, create_checkin, get_open_checkin
 from app.services.memberships import expire_stale_memberships, get_active_membership
 from app.services.notifications import enqueue_welcome_after_first_checkin
@@ -43,6 +44,11 @@ async def check_in(payload: CheckInCreate, db: DbSession, current: FrontDesk) ->
     if member.status is not MemberStatus.ACTIVE:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Member is inactive"
+        )
+    if not can_access_branch(current, member.branch_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Member belongs to another branch",
         )
 
     if await get_open_checkin(db, member.id) is not None:
@@ -77,7 +83,7 @@ async def check_in(payload: CheckInCreate, db: DbSession, current: FrontDesk) ->
 @router.get("", response_model=Page[CheckInRead])
 async def list_checkins(
     db: DbSession,
-    _: Staff,
+    current: Staff,
     member_id: int | None = Query(default=None, gt=0),
     from_date: Annotated[date | None, Query()] = None,
     to_date: Annotated[date | None, Query()] = None,
@@ -98,6 +104,11 @@ async def list_checkins(
         )
     if open_only:
         filters.append(CheckIn.checked_out_at.is_(None))
+    scoped = scoped_branch_id(current)
+    if scoped is not None:
+        filters.append(
+            CheckIn.member_id.in_(select(Member.id).where(Member.branch_id == scoped))
+        )
     if filters:
         query = query.where(*filters)
         count_query = count_query.where(*filters)

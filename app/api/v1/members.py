@@ -14,6 +14,12 @@ from app.schemas.common import Page
 from app.schemas.member import MemberCreate, MemberRead, MemberUpdate
 from app.services.accounts import AccountError, issue_token, prepare_member_account
 from app.services.audit import record as audit_record
+from app.services.branches import (
+    BranchError,
+    can_access_branch,
+    resolve_branch_id,
+    scoped_branch_id,
+)
 from app.services.members import create_member, update_member
 from app.services.pagination import paginate
 
@@ -23,9 +29,12 @@ FrontDesk = Annotated[User, Depends(require_roles(Role.ADMIN, Role.RECEPTIONIST)
 Staff = Annotated[User, Depends(require_roles(Role.ADMIN, Role.RECEPTIONIST, Role.TRAINER))]
 
 
-async def _get_member_or_404(db: AsyncSession, member_id: int) -> Member:
+async def _get_member_or_404(
+    db: AsyncSession, member_id: int, user: User | None = None
+) -> Member:
     member = await db.get(Member, member_id)
-    if member is None:
+    # Branch-scoped staff cannot read members from another location.
+    if member is None or (user is not None and not can_access_branch(user, member.branch_id)):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
     return member
 
@@ -44,17 +53,27 @@ async def _ensure_phone_available(
 
 
 @router.post("", response_model=MemberRead, status_code=status.HTTP_201_CREATED)
-async def register_member(payload: MemberCreate, db: DbSession, _: FrontDesk) -> Member:
+async def register_member(
+    payload: MemberCreate, db: DbSession, current: FrontDesk
+) -> Member:
     await _ensure_phone_available(db, payload.phone.strip())
+    try:
+        branch_id = await resolve_branch_id(db, current, payload.branch_id)
+    except BranchError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
+    payload = payload.model_copy(update={"branch_id": branch_id})
     return await create_member(db, payload)
 
 
 @router.get("", response_model=Page[MemberRead])
 async def list_members(
     db: DbSession,
-    _: Staff,
+    current: Staff,
     search: str | None = Query(default=None, description="Name, phone or email"),
     member_status: Annotated[MemberStatus | None, Query(alias="status")] = None,
+    branch_id: int | None = Query(default=None, gt=0),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=200),
 ) -> Page[MemberRead]:
@@ -74,6 +93,11 @@ async def list_members(
         )
     if member_status is not None:
         filters.append(Member.status == member_status)
+    scoped = scoped_branch_id(current)
+    if scoped is not None:
+        filters.append(Member.branch_id == scoped)
+    elif branch_id is not None:
+        filters.append(Member.branch_id == branch_id)
 
     if filters:
         query = query.where(*filters)
@@ -98,7 +122,7 @@ async def invite_member(
     Until the email worker exists, the token is returned directly to the front
     desk so it can be handed to the member.
     """
-    member = await _get_member_or_404(db, member_id)
+    member = await _get_member_or_404(db, member_id, current)
     if member.status is not MemberStatus.ACTIVE:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -132,8 +156,8 @@ async def invite_member(
 
 
 @router.get("/{member_id}", response_model=MemberRead)
-async def get_member(member_id: int, db: DbSession, _: Staff) -> Member:
-    return await _get_member_or_404(db, member_id)
+async def get_member(member_id: int, db: DbSession, current: Staff) -> Member:
+    return await _get_member_or_404(db, member_id, current)
 
 
 @router.patch("/{member_id}", response_model=MemberRead)
@@ -144,9 +168,17 @@ async def patch_member(
     db: DbSession,
     current: FrontDesk,
 ) -> Member:
-    member = await _get_member_or_404(db, member_id)
+    member = await _get_member_or_404(db, member_id, current)
     if payload.phone is not None:
         await _ensure_phone_available(db, payload.phone.strip(), exclude_id=member.id)
+    if payload.branch_id is not None:
+        try:
+            branch_id = await resolve_branch_id(db, current, payload.branch_id)
+        except BranchError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+            ) from exc
+        payload = payload.model_copy(update={"branch_id": branch_id})
 
     before_status = member.status
     updated = await update_member(db, member, payload)
@@ -168,7 +200,7 @@ async def deactivate_member(
     member_id: int, request: Request, db: DbSession, current: FrontDesk
 ) -> Member:
     """Soft-delete: members keep their history, they are only marked inactive."""
-    member = await _get_member_or_404(db, member_id)
+    member = await _get_member_or_404(db, member_id, current)
     if member.status is not MemberStatus.INACTIVE:
         member.status = MemberStatus.INACTIVE
         await db.commit()

@@ -11,6 +11,7 @@ class MemberBase(BaseModel):
     phone: str = Field(min_length=3, max_length=30)
     email: EmailStr | None = None
     birth_date: date | None = None
+    branch_id: int | None = Field(default=None, gt=0)
     notes: str | None = Field(default=None, max_length=2000)
 
 
@@ -24,6 +25,7 @@ class MemberUpdate(BaseModel):
     phone: str | None = Field(default=None, min_length=3, max_length=30)
     email: EmailStr | None = None
     birth_date: date | None = None
+    branch_id: int | None = Field(default=None, gt=0)
     notes: str | None = Field(default=None, max_length=2000)
     status: MemberStatus | None = None
 

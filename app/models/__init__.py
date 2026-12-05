@@ -1,5 +1,6 @@
 from app.models.account_token import AccountToken
 from app.models.audit_log import AuditLog
+from app.models.branch import Branch
 from app.models.checkin import CheckIn
 from app.models.discount import DiscountCode
 from app.models.enums import (
@@ -32,6 +33,7 @@ from app.models.user import User
 __all__ = [
     "AccountToken",
     "AuditLog",
+    "Branch",
     "Booking",
     "BookingStatus",
     "CheckIn",

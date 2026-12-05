@@ -2,8 +2,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import DbSession, require_roles
+from app.models.branch import Branch
 from app.models.enums import Role
 from app.models.user import User
 from app.schemas.common import Page
@@ -14,6 +16,20 @@ from app.services.users import create_user, get_user_by_email, update_user
 router = APIRouter(prefix="/users", tags=["users"])
 
 AdminUser = Annotated[User, Depends(require_roles(Role.ADMIN))]
+
+
+async def _ensure_branch(db: AsyncSession, branch_id: int | None) -> None:
+    if branch_id is None:
+        return
+    branch = await db.get(Branch, branch_id)
+    if branch is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Branch not found"
+        )
+    if not branch.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Branch is no longer active"
+        )
 
 
 @router.post("", response_model=UserRead, status_code=status.HTTP_201_CREATED)
@@ -30,12 +46,14 @@ async def create_staff_user(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Email is already registered"
         )
+    await _ensure_branch(db, payload.branch_id)
     user = await create_user(
         db,
         email=payload.email,
         full_name=payload.full_name,
         password=payload.password,
         role=payload.role,
+        branch_id=payload.branch_id,
     )
     await audit_record(
         db,
@@ -106,6 +124,8 @@ async def patch_user(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="You cannot deactivate your own account",
         )
+
+    await _ensure_branch(db, payload.branch_id)
 
     before_role, before_active = user.role, user.is_active
     updated = await update_user(db, user, payload)

@@ -26,6 +26,12 @@ from app.services.bookings import (
     BookingNotAllowed,
     book_into_session,
 )
+from app.services.branches import (
+    BranchError,
+    can_access_branch,
+    resolve_branch_id,
+    scoped_branch_id,
+)
 from app.services.class_sessions import count_booked_seats, reload_session
 from app.services.pagination import paginate
 from app.services.waitlist import (
@@ -77,8 +83,17 @@ async def _ensure_trainer(db: AsyncSession, trainer_id: int | None) -> None:
 
 
 @router.post("", response_model=ClassSessionRead, status_code=status.HTTP_201_CREATED)
-async def create_class(payload: ClassSessionCreate, db: DbSession, _: Manager) -> ClassSessionRead:
+async def create_class(
+    payload: ClassSessionCreate, db: DbSession, current: Manager
+) -> ClassSessionRead:
     await _ensure_trainer(db, payload.trainer_id)
+    try:
+        branch_id = await resolve_branch_id(db, current, payload.branch_id)
+    except BranchError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
+    payload = payload.model_copy(update={"branch_id": branch_id})
     session = ClassSession(**payload.model_dump())
     db.add(session)
     await db.commit()
@@ -88,9 +103,10 @@ async def create_class(payload: ClassSessionCreate, db: DbSession, _: Manager) -
 @router.get("", response_model=Page[ClassSessionRead])
 async def list_classes(
     db: DbSession,
-    _: Staff,
+    current: Staff,
     upcoming: bool = Query(default=False, description="Only classes starting in the future"),
     trainer_id: int | None = Query(default=None, gt=0),
+    branch_id: int | None = Query(default=None, gt=0),
     from_date: Annotated[date | None, Query()] = None,
     to_date: Annotated[date | None, Query()] = None,
     include_cancelled: bool = Query(default=False),
@@ -112,6 +128,11 @@ async def list_classes(
         filters.append(ClassSession.starts_at < upper)
     if not include_cancelled:
         filters.append(ClassSession.is_cancelled.is_(False))
+    scoped = scoped_branch_id(current)
+    if scoped is not None:
+        filters.append(ClassSession.branch_id == scoped)
+    elif branch_id is not None:
+        filters.append(ClassSession.branch_id == branch_id)
 
     if filters:
         query = query.where(*filters)
@@ -213,12 +234,19 @@ async def list_class_bookings(
     status_code=status.HTTP_201_CREATED,
 )
 async def book_member(
-    session_id: int, payload: BookingCreate, db: DbSession, _: FrontDesk
+    session_id: int, payload: BookingCreate, db: DbSession, current: FrontDesk
 ) -> Booking:
     session = await _get_session_or_404(db, session_id)
     member = await db.get(Member, payload.member_id)
     if member is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
+    if not can_access_branch(current, member.branch_id) or not can_access_branch(
+        current, session.branch_id
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Member and class belong to another branch",
+        )
 
     try:
         return await book_into_session(db, session, member)

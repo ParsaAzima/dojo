@@ -18,6 +18,9 @@ class User(TimestampMixin, Base):
         enum_type(Role, length=20), default=Role.RECEPTIONIST, nullable=False
     )
     is_active: Mapped[bool] = mapped_column(default=True, nullable=False)
+    branch_id: Mapped[int | None] = mapped_column(
+        ForeignKey("branches.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     member_id: Mapped[int | None] = mapped_column(
         ForeignKey("members.id", ondelete="CASCADE"),
         unique=True,
