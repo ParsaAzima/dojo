@@ -36,6 +36,7 @@ class MemberRead(MemberBase):
     id: int
     status: MemberStatus
     joined_at: date
+    photo_url: str | None = None
     created_at: datetime
 
     @computed_field

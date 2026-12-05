@@ -1,6 +1,15 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+    status,
+)
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,6 +33,7 @@ from app.services.branches import (
 from app.services.checkin_tokens import create_checkin_token
 from app.services.members import create_member, update_member
 from app.services.pagination import paginate
+from app.services.storage import StorageError, store_image
 
 router = APIRouter(prefix="/members", tags=["members"])
 
@@ -174,6 +184,57 @@ async def issue_checkin_token(
         )
     token, expires_at = create_checkin_token(member.id)
     return CheckInTokenRead(token=token, expires_at=expires_at)
+
+
+@router.post(
+    "/{member_id}/photo",
+    response_model=MemberRead,
+    summary="Upload a member photo or avatar",
+)
+async def upload_member_photo(
+    member_id: int,
+    request: Request,
+    db: DbSession,
+    current: FrontDesk,
+    file: Annotated[UploadFile, File(description="JPEG, PNG or WebP image")],
+) -> Member:
+    member = await _get_member_or_404(db, member_id, current)
+    try:
+        photo_url = await store_image(
+            f"members/{member.id}", await file.read(), file.content_type
+        )
+    except StorageError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
+
+    member.photo_url = photo_url
+    await db.commit()
+    await db.refresh(member)
+    await audit_record(
+        db,
+        actor_id=current.id,
+        action="member.photo_updated",
+        entity_type="member",
+        entity_id=member.id,
+        request=request,
+    )
+    return member
+
+
+@router.delete(
+    "/{member_id}/photo",
+    response_model=MemberRead,
+    summary="Remove the member photo",
+)
+async def delete_member_photo(
+    member_id: int, db: DbSession, current: FrontDesk
+) -> Member:
+    member = await _get_member_or_404(db, member_id, current)
+    member.photo_url = None
+    await db.commit()
+    await db.refresh(member)
+    return member
 
 
 @router.get("/{member_id}", response_model=MemberRead)

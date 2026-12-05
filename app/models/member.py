@@ -20,6 +20,7 @@ class Member(TimestampMixin, Base):
     email: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
     birth_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    photo_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     branch_id: Mapped[int | None] = mapped_column(
         ForeignKey("branches.id", ondelete="SET NULL"), nullable=True, index=True
     )

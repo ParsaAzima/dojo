@@ -16,6 +16,9 @@ venv/
 # Local backups
 backups/
 
+# Uploaded media
+media/
+
 # Database
 *.db
 *.db-journal

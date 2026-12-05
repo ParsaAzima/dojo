@@ -74,6 +74,18 @@ class Settings(BaseSettings):
     sentry_dsn: str | None = None
     sentry_traces_sample_rate: float = 0.1
 
+    # Media storage (local filesystem by default, S3-compatible bucket in production)
+    storage_backend: str = "local"  # local | s3
+    storage_local_dir: str = "media"
+    storage_public_base_url: str = "/media"
+    photo_max_bytes: int = 2_000_000
+    s3_endpoint_url: str | None = None
+    s3_bucket: str | None = None
+    s3_region: str = "us-east-1"
+    s3_access_key_id: str | None = None
+    s3_secret_access_key: str | None = None
+    s3_public_base_url: str | None = None
+
     # Pagination guardrail (endpoints may allow less, never more)
     max_page_size: int = 200
 
