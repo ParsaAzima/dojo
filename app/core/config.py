@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     env: str = "development"
     club_name: str = "Dojo"
     club_timezone: str = "UTC"
+    # Display settings for the management UI: ISO 4217 currency code and the
+    # formatting locale ("fa" renders Persian digits and the Jalali calendar).
+    club_currency: str = "USD"
+    club_locale: str = "en"
     api_v1_prefix: str = "/api/v1"
 
     # Security
@@ -113,6 +117,22 @@ class Settings(BaseSettings):
         except (ZoneInfoNotFoundError, ValueError) as exc:
             raise ValueError(f"Unknown club_timezone {value!r}") from exc
         return value
+
+    @field_validator("club_currency")
+    @classmethod
+    def valid_club_currency(cls, value: str) -> str:
+        code = value.strip().upper()
+        if len(code) != 3 or not code.isalpha():
+            raise ValueError(f"club_currency must be a 3-letter ISO 4217 code, got {value!r}")
+        return code
+
+    @field_validator("club_locale")
+    @classmethod
+    def valid_club_locale(cls, value: str) -> str:
+        locale = value.strip().lower()
+        if locale not in {"en", "fa"}:
+            raise ValueError(f"club_locale must be 'en' or 'fa', got {value!r}")
+        return locale
 
     @property
     def is_production(self) -> bool:

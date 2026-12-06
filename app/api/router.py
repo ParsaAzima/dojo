@@ -8,6 +8,7 @@ from app.api.v1 import (
     checkins,
     class_templates,
     classes,
+    club,
     dashboard,
     discounts,
     families,
@@ -24,6 +25,7 @@ from app.api.v1 import (
 
 api_router = APIRouter()
 api_router.include_router(auth.router)
+api_router.include_router(club.router)
 api_router.include_router(users.router)
 api_router.include_router(branches.router)
 api_router.include_router(members.router)
