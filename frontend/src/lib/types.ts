@@ -13,6 +13,9 @@ export interface Page<T> {
   limit: number
 }
 
+export type NotificationChannel = 'sms' | 'email'
+export type NotificationStatus = 'pending' | 'sent' | 'failed'
+
 export interface ClubSettings {
   name: string
   timezone: string
@@ -140,6 +143,56 @@ export interface Payment {
   note: string | null
   created_at: string
   member: Member
+}
+
+export interface DiscountCode {
+  id: number
+  code: string
+  description: string | null
+  percent_off: number | null
+  amount_off: string | null
+  plan_id: number | null
+  valid_from: string | null
+  valid_until: string | null
+  max_uses: number | null
+  times_used: number
+  is_active: boolean
+  created_at: string
+}
+
+export interface Notification {
+  id: number
+  member_id: number | null
+  channel: NotificationChannel
+  recipient: string
+  subject: string | null
+  body: string
+  template: string
+  status: NotificationStatus
+  attempts: number
+  last_error: string | null
+  scheduled_at: string
+  sent_at: string | null
+  provider_message_id: string | null
+  created_at: string
+}
+
+export interface NotificationRunReport {
+  membership_reminders: number
+  payment_reminders: number
+  delivered: number
+  failed: number
+}
+
+export interface AuditLog {
+  id: number
+  actor_id: number | null
+  action: string
+  entity_type: string
+  entity_id: string
+  detail: string | null
+  ip_address: string | null
+  created_at: string
 }
 
 export interface DashboardRange {

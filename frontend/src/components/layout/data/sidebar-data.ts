@@ -1,10 +1,13 @@
 import {
   BarChart3,
+  Bell,
   CalendarDays,
   CalendarCheck,
   CreditCard,
   Dumbbell,
   LayoutDashboard,
+  Percent,
+  ScrollText,
   Settings,
   TicketCheck,
   UserCog,
@@ -84,9 +87,21 @@ export const sidebarData: SidebarData = {
           roles: permissions.frontDesk,
         },
         {
+          title: 'Discounts',
+          url: '/discounts',
+          icon: Percent,
+          roles: permissions.frontDesk,
+        },
+        {
           title: 'Reports',
           url: '/reports',
           icon: BarChart3,
+          roles: permissions.frontDesk,
+        },
+        {
+          title: 'Notifications',
+          url: '/notifications',
+          icon: Bell,
           roles: permissions.frontDesk,
         },
       ],
@@ -98,6 +113,12 @@ export const sidebarData: SidebarData = {
           title: 'Staff',
           url: '/staff',
           icon: UserCog,
+          roles: permissions.adminOnly,
+        },
+        {
+          title: 'Audit log',
+          url: '/audit',
+          icon: ScrollText,
           roles: permissions.adminOnly,
         },
         {

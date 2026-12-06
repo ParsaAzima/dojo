@@ -112,8 +112,9 @@ Open <http://127.0.0.1:5173> and sign in with one of the demo accounts above.
 first-party cookies with automatic refresh-token rotation.
 
 Screens: dashboard, members, check-ins, classes and bookings, memberships
-(sell / freeze / cancel), plans, payments and receipts, reports with CSV
-exports, staff accounts and account settings.
+(sell / freeze / cancel), plans, discount codes, payments and receipts, reports
+with CSV exports, the notification outbox with manual runs and retries, staff
+accounts, the admin audit log and account settings.
 
 ```bash
 npm run build   # type-check + production bundle
