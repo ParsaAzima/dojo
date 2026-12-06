@@ -21,9 +21,11 @@ import { Route as errors500RouteImport } from './routes/(errors)/500'
 import { Route as errors503RouteImport } from './routes/(errors)/503'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedAuditRouteImport } from './routes/_authenticated/audit'
+import { Route as AuthenticatedBranchesRouteImport } from './routes/_authenticated/branches'
 import { Route as AuthenticatedCheckinsRouteImport } from './routes/_authenticated/checkins'
 import { Route as AuthenticatedClassesRouteImport } from './routes/_authenticated/classes'
 import { Route as AuthenticatedDiscountsRouteImport } from './routes/_authenticated/discounts'
+import { Route as AuthenticatedFamiliesRouteImport } from './routes/_authenticated/families'
 import { Route as AuthenticatedMembersRouteImport } from './routes/_authenticated/members'
 import { Route as AuthenticatedMembershipsRouteImport } from './routes/_authenticated/memberships'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
@@ -93,6 +95,11 @@ const AuthenticatedAuditRoute = AuthenticatedAuditRouteImport.update({
   path: '/audit',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedBranchesRoute = AuthenticatedBranchesRouteImport.update({
+  id: '/branches',
+  path: '/branches',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedCheckinsRoute = AuthenticatedCheckinsRouteImport.update({
   id: '/checkins',
   path: '/checkins',
@@ -106,6 +113,11 @@ const AuthenticatedClassesRoute = AuthenticatedClassesRouteImport.update({
 const AuthenticatedDiscountsRoute = AuthenticatedDiscountsRouteImport.update({
   id: '/discounts',
   path: '/discounts',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedFamiliesRoute = AuthenticatedFamiliesRouteImport.update({
+  id: '/families',
+  path: '/families',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedMembersRoute = AuthenticatedMembersRouteImport.update({
@@ -171,9 +183,11 @@ export interface FileRoutesByFullPath {
   '/500': typeof errors500Route
   '/503': typeof errors503Route
   '/audit': typeof AuthenticatedAuditRoute
+  '/branches': typeof AuthenticatedBranchesRoute
   '/checkins': typeof AuthenticatedCheckinsRoute
   '/classes': typeof AuthenticatedClassesRoute
   '/discounts': typeof AuthenticatedDiscountsRoute
+  '/families': typeof AuthenticatedFamiliesRoute
   '/members': typeof AuthenticatedMembersRoute
   '/memberships': typeof AuthenticatedMembershipsRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
@@ -195,9 +209,11 @@ export interface FileRoutesByTo {
   '/500': typeof errors500Route
   '/503': typeof errors503Route
   '/audit': typeof AuthenticatedAuditRoute
+  '/branches': typeof AuthenticatedBranchesRoute
   '/checkins': typeof AuthenticatedCheckinsRoute
   '/classes': typeof AuthenticatedClassesRoute
   '/discounts': typeof AuthenticatedDiscountsRoute
+  '/families': typeof AuthenticatedFamiliesRoute
   '/members': typeof AuthenticatedMembersRoute
   '/memberships': typeof AuthenticatedMembershipsRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
@@ -222,9 +238,11 @@ export interface FileRoutesById {
   '/(errors)/500': typeof errors500Route
   '/(errors)/503': typeof errors503Route
   '/_authenticated/audit': typeof AuthenticatedAuditRoute
+  '/_authenticated/branches': typeof AuthenticatedBranchesRoute
   '/_authenticated/checkins': typeof AuthenticatedCheckinsRoute
   '/_authenticated/classes': typeof AuthenticatedClassesRoute
   '/_authenticated/discounts': typeof AuthenticatedDiscountsRoute
+  '/_authenticated/families': typeof AuthenticatedFamiliesRoute
   '/_authenticated/members': typeof AuthenticatedMembersRoute
   '/_authenticated/memberships': typeof AuthenticatedMembershipsRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
@@ -250,9 +268,11 @@ export interface FileRouteTypes {
     | '/500'
     | '/503'
     | '/audit'
+    | '/branches'
     | '/checkins'
     | '/classes'
     | '/discounts'
+    | '/families'
     | '/members'
     | '/memberships'
     | '/notifications'
@@ -274,9 +294,11 @@ export interface FileRouteTypes {
     | '/500'
     | '/503'
     | '/audit'
+    | '/branches'
     | '/checkins'
     | '/classes'
     | '/discounts'
+    | '/families'
     | '/members'
     | '/memberships'
     | '/notifications'
@@ -300,9 +322,11 @@ export interface FileRouteTypes {
     | '/(errors)/500'
     | '/(errors)/503'
     | '/_authenticated/audit'
+    | '/_authenticated/branches'
     | '/_authenticated/checkins'
     | '/_authenticated/classes'
     | '/_authenticated/discounts'
+    | '/_authenticated/families'
     | '/_authenticated/members'
     | '/_authenticated/memberships'
     | '/_authenticated/notifications'
@@ -413,6 +437,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAuditRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/branches': {
+      id: '/_authenticated/branches'
+      path: '/branches'
+      fullPath: '/branches'
+      preLoaderRoute: typeof AuthenticatedBranchesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/checkins': {
       id: '/_authenticated/checkins'
       path: '/checkins'
@@ -432,6 +463,13 @@ declare module '@tanstack/react-router' {
       path: '/discounts'
       fullPath: '/discounts'
       preLoaderRoute: typeof AuthenticatedDiscountsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/families': {
+      id: '/_authenticated/families'
+      path: '/families'
+      fullPath: '/families'
+      preLoaderRoute: typeof AuthenticatedFamiliesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/members': {
@@ -503,9 +541,11 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedSettingsRouteRoute: typeof AuthenticatedSettingsRouteRoute
   AuthenticatedAuditRoute: typeof AuthenticatedAuditRoute
+  AuthenticatedBranchesRoute: typeof AuthenticatedBranchesRoute
   AuthenticatedCheckinsRoute: typeof AuthenticatedCheckinsRoute
   AuthenticatedClassesRoute: typeof AuthenticatedClassesRoute
   AuthenticatedDiscountsRoute: typeof AuthenticatedDiscountsRoute
+  AuthenticatedFamiliesRoute: typeof AuthenticatedFamiliesRoute
   AuthenticatedMembersRoute: typeof AuthenticatedMembersRoute
   AuthenticatedMembershipsRoute: typeof AuthenticatedMembershipsRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
@@ -520,9 +560,11 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSettingsRouteRoute: AuthenticatedSettingsRouteRoute,
   AuthenticatedAuditRoute: AuthenticatedAuditRoute,
+  AuthenticatedBranchesRoute: AuthenticatedBranchesRoute,
   AuthenticatedCheckinsRoute: AuthenticatedCheckinsRoute,
   AuthenticatedClassesRoute: AuthenticatedClassesRoute,
   AuthenticatedDiscountsRoute: AuthenticatedDiscountsRoute,
+  AuthenticatedFamiliesRoute: AuthenticatedFamiliesRoute,
   AuthenticatedMembersRoute: AuthenticatedMembersRoute,
   AuthenticatedMembershipsRoute: AuthenticatedMembershipsRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,

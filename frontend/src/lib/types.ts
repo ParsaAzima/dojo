@@ -184,6 +184,35 @@ export interface NotificationRunReport {
   failed: number
 }
 
+export interface Branch {
+  id: number
+  name: string
+  address: string | null
+  phone: string | null
+  is_active: boolean
+  created_at: string
+}
+
+export interface Family {
+  id: number
+  name: string
+  billing_email: string | null
+  billing_phone: string | null
+  notes: string | null
+  is_active: boolean
+  created_at: string
+  members: Member[]
+}
+
+export interface FamilySummary {
+  id: number
+  name: string
+  member_count: number
+  active_member_count: number
+  active_membership_count: number
+  total_paid: string
+}
+
 export interface AuditLog {
   id: number
   actor_id: number | null

@@ -111,10 +111,10 @@ Open <http://127.0.0.1:5173> and sign in with one of the demo accounts above.
 `/api` and `/media` are proxied to the API, and the session is kept in
 first-party cookies with automatic refresh-token rotation.
 
-Screens: dashboard, members, check-ins, classes and bookings, memberships
-(sell / freeze / cancel), plans, discount codes, payments and receipts, reports
-with CSV exports, the notification outbox with manual runs and retries, staff
-accounts, the admin audit log and account settings.
+Screens: dashboard, members, families and their shared billing accounts,
+check-ins, classes and bookings, memberships (sell / freeze / cancel), plans,
+discount codes, payments and receipts, reports with CSV exports, the notification outbox with manual runs and retries, staff
+accounts, branches, the admin audit log and account settings.
 
 ```bash
 npm run build   # type-check + production bundle

@@ -17,8 +17,9 @@ Sign in with a seed account (`admin@dojo.example.com` / `admin12345`).
 
 - `src/routes` — TanStack Router file routes; `_authenticated/*` holds the app
   shell and screens, `(auth)` the sign-in flow.
-- `src/features/*` — one folder per screen (members, memberships, classes,
-  check-ins, payments, plans, reports, staff, settings).
+- `src/features/*` — one folder per screen (members, families, memberships,
+  classes, check-ins, payments, plans, discounts, reports, notifications,
+  branches, staff, audit, settings).
 - `src/lib/api.ts` — axios client with JWT injection and refresh rotation.
 - `src/lib/permissions.ts` — the role rules shared by the sidebar, route guards
   and action buttons, mirroring the API's `require_roles`.

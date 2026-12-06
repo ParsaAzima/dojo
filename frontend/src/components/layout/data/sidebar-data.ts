@@ -1,6 +1,7 @@
 import {
   BarChart3,
   Bell,
+  Building2,
   CalendarDays,
   CalendarCheck,
   CreditCard,
@@ -12,6 +13,7 @@ import {
   TicketCheck,
   UserCog,
   Users,
+  UsersRound,
   Wallet,
 } from 'lucide-react'
 import { permissions } from '@/lib/permissions'
@@ -49,6 +51,12 @@ export const sidebarData: SidebarData = {
           title: 'Members',
           url: '/members',
           icon: Users,
+          roles: permissions.staff,
+        },
+        {
+          title: 'Families',
+          url: '/families',
+          icon: UsersRound,
           roles: permissions.staff,
         },
         {
@@ -109,6 +117,12 @@ export const sidebarData: SidebarData = {
     {
       title: 'Administration',
       items: [
+        {
+          title: 'Branches',
+          url: '/branches',
+          icon: Building2,
+          roles: permissions.staff,
+        },
         {
           title: 'Staff',
           url: '/staff',
