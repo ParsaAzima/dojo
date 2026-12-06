@@ -91,6 +91,35 @@ Demo credentials created by the seed script:
 
 > ⚠️ Change the demo credentials and `DOJO_SECRET_KEY` before any real deployment.
 
+## Web app
+
+The management UI lives in `frontend/` (React 19, Vite, TanStack Router/Query,
+Tailwind and shadcn/ui). It talks to the API through Vite's dev proxy, so start
+the API first and then the frontend:
+
+```bash
+# terminal 1 — API on 127.0.0.1:8000
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
+
+# terminal 2 — UI on 127.0.0.1:5173
+cd frontend
+npm ci
+npm run dev
+```
+
+Open <http://127.0.0.1:5173> and sign in with one of the demo accounts above.
+`/api` and `/media` are proxied to the API, and the session is kept in
+first-party cookies with automatic refresh-token rotation.
+
+Screens: dashboard, members, check-ins, classes and bookings, memberships
+(sell / freeze / cancel), plans, payments and receipts, reports with CSV
+exports, staff accounts and account settings.
+
+```bash
+npm run build   # type-check + production bundle
+npm run lint
+```
+
 ## API overview
 
 All routes are prefixed with `/api/v1`.
