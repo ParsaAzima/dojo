@@ -45,7 +45,7 @@ default, so it runs anywhere with a single command.
 - Production readiness: PostgreSQL profile, JSON request logs with ids and
   latency, readiness probe tied to the Alembic revision, backup/restore
   scripts, optional Sentry reporting and a CI image build
-- Alembic migrations, Docker deployment, CI and a 190-test pytest suite
+- Alembic migrations, Docker deployment, CI and a 224-test pytest suite
 - Seed script with realistic demo data
 
 ## Tech stack
@@ -119,6 +119,19 @@ exports, staff accounts and account settings.
 npm run build   # type-check + production bundle
 npm run lint
 ```
+
+The sidebar and the action buttons follow the same role rules as the API: an
+**admin** sees staff accounts and can refund payments; a **receptionist** runs
+members, sales, check-ins and payments; a **trainer** gets read-only lists plus
+scheduling. A forbidden route or API call lands on the `/403` page.
+
+### Production (Docker)
+
+`docker compose up --build` starts the API, the notification worker and the web
+app; open <http://127.0.0.1:8080>. The nginx image serves the built SPA, falls
+back to `index.html` for client-side routes and proxies `/api` and `/media` to
+the API container, so no CORS setup is needed. Set `DOJO_SECRET_KEY` before any
+real deployment.
 
 ## API overview
 

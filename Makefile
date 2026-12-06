@@ -1,4 +1,4 @@
-.PHONY: install dev test test-fast lint format typecheck migrate seed load-smoke check
+.PHONY: install dev test test-fast lint format typecheck migrate seed load-smoke check worker web web-build
 
 install:
 	uv sync
@@ -31,5 +31,14 @@ seed:
 
 load-smoke:
 	uv run python scripts/load_smoke.py
+
+worker:
+	uv run python -m app.workers.notifications
+
+web:
+	cd frontend && npm run dev
+
+web-build:
+	cd frontend && npm ci && npm run build
 
 check: lint typecheck test
