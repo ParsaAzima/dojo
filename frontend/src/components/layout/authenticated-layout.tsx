@@ -1,6 +1,9 @@
 import { useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Outlet } from '@tanstack/react-router'
+import { Loader2 } from 'lucide-react'
 import { api } from '@/lib/api'
+import { clubQuery } from '@/lib/club'
 import { getCookie } from '@/lib/cookies'
 import { useAuthStore } from '@/stores/auth-store'
 import type { User } from '@/lib/types'
@@ -19,6 +22,7 @@ type AuthenticatedLayoutProps = {
 export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
   const defaultOpen = getCookie('sidebar_state') !== 'false'
   const setUser = useAuthStore((state) => state.auth.setUser)
+  const club = useQuery(clubQuery)
 
   // Refresh the cached profile on every authenticated layout mount so role
   // changes and deactivations take effect without a re-login.
@@ -35,6 +39,17 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
       )
       .catch(() => undefined)
   }, [setUser])
+
+  // Wait for the club's currency/locale so the first paint is already
+  // formatted with the right currency, calendar and text direction.
+  if (club.isLoading) {
+    return (
+      <div className='flex h-svh items-center justify-center gap-2 text-sm text-muted-foreground'>
+        <Loader2 className='size-4 animate-spin' />
+        Loading…
+      </div>
+    )
+  }
 
   return (
     <SearchProvider>

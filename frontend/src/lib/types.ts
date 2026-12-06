@@ -13,6 +13,13 @@ export interface Page<T> {
   limit: number
 }
 
+export interface ClubSettings {
+  name: string
+  timezone: string
+  currency: string
+  locale: 'en' | 'fa'
+}
+
 export interface AuthTokens {
   access_token: string
   refresh_token: string

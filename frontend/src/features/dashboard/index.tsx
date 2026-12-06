@@ -9,7 +9,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { api, apiErrorMessage } from '@/lib/api'
-import { formatMoney } from '@/lib/format'
+import { formatDate, formatMoney } from '@/lib/format'
 import { PageShell } from '@/components/layout/page-shell'
 import { ErrorState, LoadingState } from '@/components/dojo/data-state'
 import { Badge } from '@/components/ui/badge'
@@ -47,7 +47,7 @@ export function Dashboard() {
     <PageShell
       title='Dashboard'
       description='Today at the club, at a glance.'
-      actions={<Badge variant='outline'>Today: {data?.today ?? '—'}</Badge>}
+      actions={<Badge variant='outline'>Today: {formatDate(data?.today)}</Badge>}
     >
       {isLoading ? <LoadingState /> : null}
       {error ? <ErrorState message={apiErrorMessage(error)} /> : null}
@@ -109,7 +109,8 @@ export function Dashboard() {
               <CardHeader>
                 <CardTitle>Period comparison</CardTitle>
                 <CardDescription>
-                  {data.period.current.date_from} → {data.period.current.date_to}
+                  {formatDate(data.period.current.date_from)} →{' '}
+                  {formatDate(data.period.current.date_to)}
                 </CardDescription>
               </CardHeader>
               <CardContent className='grid gap-4 sm:grid-cols-3'>
