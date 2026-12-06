@@ -11,6 +11,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-react'
+import { permissions } from '@/lib/permissions'
 import { type SidebarData } from '../types'
 
 export const sidebarData: SidebarData = {
@@ -34,6 +35,7 @@ export const sidebarData: SidebarData = {
           title: 'Dashboard',
           url: '/',
           icon: LayoutDashboard,
+          roles: permissions.staff,
         },
       ],
     },
@@ -44,16 +46,19 @@ export const sidebarData: SidebarData = {
           title: 'Members',
           url: '/members',
           icon: Users,
+          roles: permissions.staff,
         },
         {
           title: 'Check-ins',
           url: '/checkins',
           icon: TicketCheck,
+          roles: permissions.staff,
         },
         {
           title: 'Classes',
           url: '/classes',
           icon: CalendarDays,
+          roles: permissions.staff,
         },
       ],
     },
@@ -64,21 +69,25 @@ export const sidebarData: SidebarData = {
           title: 'Memberships',
           url: '/memberships',
           icon: CalendarCheck,
+          roles: permissions.staff,
         },
         {
           title: 'Plans',
           url: '/plans',
           icon: CreditCard,
+          roles: permissions.staff,
         },
         {
           title: 'Payments',
           url: '/payments',
           icon: Wallet,
+          roles: permissions.frontDesk,
         },
         {
           title: 'Reports',
           url: '/reports',
           icon: BarChart3,
+          roles: permissions.frontDesk,
         },
       ],
     },
@@ -89,11 +98,13 @@ export const sidebarData: SidebarData = {
           title: 'Staff',
           url: '/staff',
           icon: UserCog,
+          roles: permissions.adminOnly,
         },
         {
           title: 'Settings',
           url: '/settings',
           icon: Settings,
+          roles: permissions.staff,
         },
       ],
     },

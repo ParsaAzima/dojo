@@ -1,12 +1,13 @@
 import { clearCookies } from '@/test-utils/cookies'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AuthUser } from './auth-store'
 
 async function importAuthStore() {
   const { useAuthStore } = await import('./auth-store')
   return useAuthStore
 }
 
-const sampleUser = {
+const sampleUser: AuthUser = {
   id: 1,
   email: 'user@example.com',
   full_name: 'Test User',

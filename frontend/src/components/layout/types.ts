@@ -1,4 +1,5 @@
 import { type LinkProps } from '@tanstack/react-router'
+import type { Role } from '@/lib/types'
 
 type User = {
   name: string
@@ -16,6 +17,8 @@ type BaseNavItem = {
   title: string
   badge?: string
   icon?: React.ElementType
+  /** Roles that may see this entry; omitted means every signed-in user. */
+  roles?: Role[]
 }
 
 type NavLink = BaseNavItem & {

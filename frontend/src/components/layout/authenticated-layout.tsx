@@ -18,11 +18,11 @@ type AuthenticatedLayoutProps = {
 
 export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
   const defaultOpen = getCookie('sidebar_state') !== 'false'
-  const user = useAuthStore((state) => state.auth.user)
   const setUser = useAuthStore((state) => state.auth.setUser)
 
+  // Refresh the cached profile on every authenticated layout mount so role
+  // changes and deactivations take effect without a re-login.
   useEffect(() => {
-    if (user) return
     api
       .get<User>('/auth/me')
       .then(({ data }) =>
@@ -34,7 +34,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
         })
       )
       .catch(() => undefined)
-  }, [setUser, user])
+  }, [setUser])
 
   return (
     <SearchProvider>

@@ -65,7 +65,9 @@ const queryClient = new QueryClient({
           }
         }
         if (error.response?.status === 403) {
-          // router.navigate("/forbidden", { replace: true });
+          if (router.state.location.pathname !== '/403') {
+            router.navigate({ to: '/403' })
+          }
         }
       }
     },

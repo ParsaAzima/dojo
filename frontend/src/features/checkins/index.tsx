@@ -4,6 +4,7 @@ import { DoorOpen, LogIn, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, apiErrorMessage, todayISO } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
+import { can, permissions } from '@/lib/permissions'
 import type { CheckIn, Page } from '@/lib/types'
 import { PageShell } from '@/components/layout/page-shell'
 import { EmptyState, ErrorState, LoadingState } from '@/components/dojo/data-state'
@@ -29,11 +30,14 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useAuthStore } from '@/stores/auth-store'
 
 const LIMIT = 20
 
 export function CheckinsPage() {
   const queryClient = useQueryClient()
+  const role = useAuthStore((state) => state.auth.user?.role)
+  const canManage = can(role, permissions.frontDesk)
   const [openOnly, setOpenOnly] = useState(false)
   const [date, setDate] = useState(todayISO())
   const [skip, setSkip] = useState(0)
@@ -81,9 +85,11 @@ export function CheckinsPage() {
       title='Check-ins'
       description='Front-desk visits and who is currently inside.'
       actions={
-        <Button onClick={() => setDialogOpen(true)}>
-          <Plus /> Check in
-        </Button>
+        canManage ? (
+          <Button onClick={() => setDialogOpen(true)}>
+            <Plus /> Check in
+          </Button>
+        ) : undefined
       }
     >
       <div className='mb-4 flex flex-wrap items-end gap-2'>
@@ -130,7 +136,7 @@ export function CheckinsPage() {
                   </Badge>
                 </TableCell>
                 <TableCell className='text-end'>
-                  {checkin.checked_out_at ? null : (
+                  {checkin.checked_out_at || !canManage ? null : (
                     <Button
                       variant='outline'
                       size='sm'

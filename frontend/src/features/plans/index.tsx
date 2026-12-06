@@ -4,6 +4,7 @@ import { Pencil, Plus, Power } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, apiErrorMessage } from '@/lib/api'
 import { formatMoney } from '@/lib/format'
+import { can, permissions } from '@/lib/permissions'
 import type { Page, Plan } from '@/lib/types'
 import { PageShell } from '@/components/layout/page-shell'
 import { EmptyState, ErrorState, LoadingState } from '@/components/dojo/data-state'
@@ -28,6 +29,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
+import { useAuthStore } from '@/stores/auth-store'
 
 type PlanFormState = {
   name: string
@@ -154,6 +156,8 @@ function PlanForm({ editing, onDone }: { editing: Plan | null; onDone: () => voi
 
 export function PlansPage() {
   const queryClient = useQueryClient()
+  const role = useAuthStore((state) => state.auth.user?.role)
+  const canManage = can(role, permissions.adminOnly)
   const [createOpen, setCreateOpen] = useState(false)
   const [editing, setEditing] = useState<Plan | null>(null)
   const [includeInactive, setIncludeInactive] = useState(true)
@@ -186,9 +190,11 @@ export function PlansPage() {
           <Button variant='outline' onClick={() => setIncludeInactive(!includeInactive)}>
             {includeInactive ? 'Hide inactive' : 'Show inactive'}
           </Button>
-          <Button onClick={() => setCreateOpen(true)}>
-            <Plus /> Add plan
-          </Button>
+          {canManage ? (
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus /> Add plan
+            </Button>
+          ) : null}
         </>
       }
     >
@@ -222,21 +228,23 @@ export function PlansPage() {
                   </Badge>
                 </TableCell>
                 <TableCell className='text-end'>
-                  <div className='flex justify-end gap-1'>
-                    <Button variant='ghost' size='icon' onClick={() => setEditing(plan)}>
-                      <Pencil />
-                    </Button>
-                    <Button
-                      variant='ghost'
-                      size='icon'
-                      disabled={!plan.is_active || deactivate.isPending}
-                      onClick={() => {
-                        if (window.confirm(`Deactivate ${plan.name}?`)) deactivate.mutate(plan.id)
-                      }}
-                    >
-                      <Power />
-                    </Button>
-                  </div>
+                  {canManage ? (
+                    <div className='flex justify-end gap-1'>
+                      <Button variant='ghost' size='icon' onClick={() => setEditing(plan)}>
+                        <Pencil />
+                      </Button>
+                      <Button
+                        variant='ghost'
+                        size='icon'
+                        disabled={!plan.is_active || deactivate.isPending}
+                        onClick={() => {
+                          if (window.confirm(`Deactivate ${plan.name}?`)) deactivate.mutate(plan.id)
+                        }}
+                      >
+                        <Power />
+                      </Button>
+                    </div>
+                  ) : null}
                 </TableCell>
               </TableRow>
             ))}

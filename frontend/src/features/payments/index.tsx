@@ -4,6 +4,7 @@ import { Download, Plus, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, apiErrorMessage, downloadFile } from '@/lib/api'
 import { formatDateTime, formatMoney } from '@/lib/format'
+import { can, permissions } from '@/lib/permissions'
 import type { Page, Payment, PaymentMethod, PaymentStatus } from '@/lib/types'
 import { PageShell } from '@/components/layout/page-shell'
 import { EmptyState, ErrorState, LoadingState } from '@/components/dojo/data-state'
@@ -36,6 +37,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useAuthStore } from '@/stores/auth-store'
 
 const LIMIT = 20
 
@@ -139,6 +141,8 @@ function PaymentForm({ onDone }: { onDone: () => void }) {
 
 export function PaymentsPage() {
   const queryClient = useQueryClient()
+  const role = useAuthStore((state) => state.auth.user?.role)
+  const canRefund = can(role, permissions.adminOnly)
   const [status, setStatus] = useState<'all' | PaymentStatus>('all')
   const [skip, setSkip] = useState(0)
   const [createOpen, setCreateOpen] = useState(false)
@@ -239,17 +243,19 @@ export function PaymentsPage() {
                     >
                       <Download />
                     </Button>
-                    <Button
-                      variant='ghost'
-                      size='icon'
-                      title='Refund'
-                      disabled={payment.status !== 'paid' || refund.isPending}
-                      onClick={() => {
-                        if (window.confirm('Refund this payment?')) refund.mutate(payment.id)
-                      }}
-                    >
-                      <RotateCcw />
-                    </Button>
+                    {canRefund ? (
+                      <Button
+                        variant='ghost'
+                        size='icon'
+                        title='Refund'
+                        disabled={payment.status !== 'paid' || refund.isPending}
+                        onClick={() => {
+                          if (window.confirm('Refund this payment?')) refund.mutate(payment.id)
+                        }}
+                      >
+                        <RotateCcw />
+                      </Button>
+                    ) : null}
                   </div>
                 </TableCell>
               </TableRow>

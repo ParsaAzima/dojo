@@ -4,6 +4,7 @@ import { Pencil, Plus, Search, UserX } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, apiErrorMessage } from '@/lib/api'
 import { formatDate } from '@/lib/format'
+import { can, permissions } from '@/lib/permissions'
 import type { Member, MemberStatus, Page } from '@/lib/types'
 import { PageShell } from '@/components/layout/page-shell'
 import { EmptyState, ErrorState, LoadingState } from '@/components/dojo/data-state'
@@ -36,6 +37,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
+import { useAuthStore } from '@/stores/auth-store'
 
 const LIMIT = 20
 
@@ -158,6 +160,8 @@ function MemberForm({
 
 export function MembersPage() {
   const queryClient = useQueryClient()
+  const role = useAuthStore((state) => state.auth.user?.role)
+  const canManage = can(role, permissions.frontDesk)
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<'all' | MemberStatus>('all')
@@ -199,9 +203,11 @@ export function MembersPage() {
       title='Members'
       description='Registry, contact details and membership status.'
       actions={
-        <Button onClick={() => setCreateOpen(true)}>
-          <Plus /> Add member
-        </Button>
+        canManage ? (
+          <Button onClick={() => setCreateOpen(true)}>
+            <Plus /> Add member
+          </Button>
+        ) : undefined
       }
     >
       <div className='mb-4 flex flex-wrap items-center gap-2'>
@@ -268,19 +274,21 @@ export function MembersPage() {
                   </Badge>
                 </TableCell>
                 <TableCell className='text-end'>
-                  <div className='flex justify-end gap-1'>
-                    <Button variant='ghost' size='icon' onClick={() => setEditing(member)}>
-                      <Pencil />
-                    </Button>
-                    <Button
-                      variant='ghost'
-                      size='icon'
-                      disabled={member.status === 'inactive' || deactivate.isPending}
-                      onClick={() => deactivateMember(member)}
-                    >
-                      <UserX />
-                    </Button>
-                  </div>
+                  {canManage ? (
+                    <div className='flex justify-end gap-1'>
+                      <Button variant='ghost' size='icon' onClick={() => setEditing(member)}>
+                        <Pencil />
+                      </Button>
+                      <Button
+                        variant='ghost'
+                        size='icon'
+                        disabled={member.status === 'inactive' || deactivate.isPending}
+                        onClick={() => deactivateMember(member)}
+                      >
+                        <UserX />
+                      </Button>
+                    </div>
+                  ) : null}
                 </TableCell>
               </TableRow>
             ))}

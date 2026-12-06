@@ -4,6 +4,7 @@ import { CalendarPlus, Ticket, Trash2, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, apiErrorMessage } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
+import { can, permissions } from '@/lib/permissions'
 import type { Booking, ClassSession, Page, WaitlistEntry } from '@/lib/types'
 import { PageShell } from '@/components/layout/page-shell'
 import { EmptyState, ErrorState, LoadingState } from '@/components/dojo/data-state'
@@ -29,6 +30,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useAuthStore } from '@/stores/auth-store'
 
 const LIMIT = 20
 
@@ -137,6 +139,8 @@ function BookingsDialog({
   onClose: () => void
 }) {
   const queryClient = useQueryClient()
+  const role = useAuthStore((state) => state.auth.user?.role)
+  const canBook = can(role, permissions.frontDesk)
   const [memberId, setMemberId] = useState<number | null>(null)
 
   const bookingsQuery = useQuery({
@@ -217,20 +221,22 @@ function BookingsDialog({
             ) : null}
           </div>
 
-          <form
-            className='space-y-2'
-            onSubmit={(event) => {
-              event.preventDefault()
-              if (!memberId) return
-              book.mutate()
-            }}
-          >
-            <Label>Book a member</Label>
-            <MemberSelect value={memberId} onChange={setMemberId} />
-            <Button type='submit' disabled={!memberId || book.isPending}>
-              <Ticket /> Book
-            </Button>
-          </form>
+          {canBook ? (
+            <form
+              className='space-y-2'
+              onSubmit={(event) => {
+                event.preventDefault()
+                if (!memberId) return
+                book.mutate()
+              }}
+            >
+              <Label>Book a member</Label>
+              <MemberSelect value={memberId} onChange={setMemberId} />
+              <Button type='submit' disabled={!memberId || book.isPending}>
+                <Ticket /> Book
+              </Button>
+            </form>
+          ) : null}
 
           <h3 className='pt-2 text-sm font-semibold'>Waitlist</h3>
           {waitlistQuery.isLoading ? <LoadingState /> : null}
@@ -265,6 +271,8 @@ function BookingsDialog({
 
 export function ClassesPage() {
   const queryClient = useQueryClient()
+  const role = useAuthStore((state) => state.auth.user?.role)
+  const canManage = can(role, permissions.management)
   const [upcoming, setUpcoming] = useState(true)
   const [skip, setSkip] = useState(0)
   const [createOpen, setCreateOpen] = useState(false)
@@ -298,9 +306,11 @@ export function ClassesPage() {
           <Button variant='outline' onClick={() => setUpcoming(!upcoming)}>
             {upcoming ? 'Show all' : 'Upcoming only'}
           </Button>
-          <Button onClick={() => setCreateOpen(true)}>
-            <CalendarPlus /> Schedule class
-          </Button>
+          {canManage ? (
+            <Button onClick={() => setCreateOpen(true)}>
+              <CalendarPlus /> Schedule class
+            </Button>
+          ) : null}
         </>
       }
     >
@@ -339,17 +349,19 @@ export function ClassesPage() {
                     >
                       <Users />
                     </Button>
-                    <Button
-                      variant='ghost'
-                      size='icon'
-                      title='Cancel class'
-                      disabled={session.is_cancelled || cancel.isPending}
-                      onClick={() => {
-                        if (window.confirm(`Cancel ${session.name}?`)) cancel.mutate(session.id)
-                      }}
-                    >
-                      <Trash2 />
-                    </Button>
+                    {canManage ? (
+                      <Button
+                        variant='ghost'
+                        size='icon'
+                        title='Cancel class'
+                        disabled={session.is_cancelled || cancel.isPending}
+                        onClick={() => {
+                          if (window.confirm(`Cancel ${session.name}?`)) cancel.mutate(session.id)
+                        }}
+                      >
+                        <Trash2 />
+                      </Button>
+                    ) : null}
                   </div>
                 </TableCell>
               </TableRow>

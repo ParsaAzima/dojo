@@ -4,6 +4,7 @@ import { Pause, Plus, Snowflake, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, apiErrorMessage } from '@/lib/api'
 import { formatDate, formatMoney } from '@/lib/format'
+import { can, permissions } from '@/lib/permissions'
 import type { Membership, MembershipStatus, Page, Plan } from '@/lib/types'
 import { PageShell } from '@/components/layout/page-shell'
 import { EmptyState, ErrorState, LoadingState } from '@/components/dojo/data-state'
@@ -37,6 +38,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
+import { useAuthStore } from '@/stores/auth-store'
 
 const LIMIT = 20
 
@@ -208,6 +210,8 @@ function FreezeForm({ membership, onDone }: { membership: Membership; onDone: ()
 
 export function MembershipsPage() {
   const queryClient = useQueryClient()
+  const role = useAuthStore((state) => state.auth.user?.role)
+  const canManage = can(role, permissions.frontDesk)
   const [status, setStatus] = useState<'all' | MembershipStatus>('all')
   const [skip, setSkip] = useState(0)
   const [saleOpen, setSaleOpen] = useState(false)
@@ -238,9 +242,11 @@ export function MembershipsPage() {
       title='Memberships'
       description='Active subscriptions, freezes and cancellations.'
       actions={
-        <Button onClick={() => setSaleOpen(true)}>
-          <Plus /> Sell membership
-        </Button>
+        canManage ? (
+          <Button onClick={() => setSaleOpen(true)}>
+            <Plus /> Sell membership
+          </Button>
+        ) : undefined
       }
     >
       <div className='mb-4 flex justify-end'>
@@ -305,7 +311,7 @@ export function MembershipsPage() {
                 </TableCell>
                 <TableCell className='text-end'>
                   <div className='flex justify-end gap-1'>
-                    {membership.status === 'active' ? (
+                    {canManage && membership.status === 'active' ? (
                       <>
                         <Button
                           variant='ghost'
@@ -329,7 +335,7 @@ export function MembershipsPage() {
                         </Button>
                       </>
                     ) : null}
-                    {membership.status === 'frozen' ? (
+                    {canManage && membership.status === 'frozen' ? (
                       <Button
                         variant='ghost'
                         size='icon'
