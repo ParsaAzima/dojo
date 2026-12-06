@@ -120,6 +120,12 @@ npm run build   # type-check + production bundle
 npm run lint
 ```
 
+Money and dates follow the club's display settings from `GET /api/v1/club`:
+set `DOJO_CLUB_CURRENCY` (an ISO 4217 code such as `IRR`, `USD`, `EUR`) and
+`DOJO_CLUB_LOCALE=fa` to get Persian digits, Jalali dates and a right-to-left
+layout (the UI copy itself stays English for now). Amounts are never converted,
+only relabelled.
+
 The sidebar and the action buttons follow the same role rules as the API: an
 **admin** sees staff accounts and can refund payments; a **receptionist** runs
 members, sales, check-ins and payments; a **trainer** gets read-only lists plus
@@ -148,6 +154,7 @@ All routes are prefixed with `/api/v1`.
 | POST   | `/auth/forgot-password`  | public | Request a password reset link           |
 | POST   | `/auth/reset-password`   | public | Set a new password with the token       |
 | GET    | `/auth/me`               | any    | Current authenticated account           |
+| GET    | `/club`                  | any    | Club name, timezone, currency, locale   |
 | POST   | `/auth/logout`           | any    | Revoke all sessions for the account     |
 | POST   | `/auth/change-password`  | any    | Change password, revoke other sessions  |
 | POST   | `/users`                 | admin  | Create a staff account                  |
